@@ -21,7 +21,7 @@ export const LINKS = [
 export const NOTES = 1150;
 
 /**
- * True until Shreyas has read every page and said yes. While it's true, search engines are
+ * False since Shreyas said yes. Set it back to true to hide the site again: while it's true, search engines are
  * asked to leave the site alone.
  */
-export const DRAFT = true;
+export const DRAFT = false;

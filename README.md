@@ -6,7 +6,7 @@ A personal site for [Shreyas H Karanth](https://www.linkedin.com/in/shreyas-h-ka
 
 He once counted his work notes and got to 1,150. So the sky has 1,150 stars, and each one is a note. Point at one and it tells you which. Click an empty bit and you get a star too.
 
-> **This is a draft.** It talks as Shreyas, using things he has published. He hasn't read it yet. Until he says yes, `DRAFT` in `src/data/site.ts` stays `true` and search engines are told to stay away.
+It talks as Shreyas, using things he has published, and he has said yes to it. New words in his voice need his yes too.
 
 ## What's in it
 

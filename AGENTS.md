@@ -11,7 +11,7 @@ A static Astro site with React islands. See `README.md` for where things are.
 ## Rules
 
 - **It speaks as a real person.** Every fact, number and quote has to come from something Shreyas said or published. Sources are on the colophon. Never invent one, and don't state his current employer: it is not confirmed.
-- `DRAFT` in `src/data/site.ts` turns to `false` only when he has said yes.
+- He has said yes to the site as it stands. New words in his voice need his yes too. `DRAFT` in `src/data/site.ts` hides the site from search engines if it is ever needed again.
 - The words are short, spoken and a bit dry. No em dashes, no consultant words, no "not X, it's Y".
 - Plain root addresses (`/thinking/`, `/images/...`) are fine in the code. `scripts/base-paths.mjs` prefixes them after the build. A new page or public folder has to be added to its `ROOTS`.
 - No trackers and no cookies.
