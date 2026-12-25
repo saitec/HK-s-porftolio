@@ -53,7 +53,7 @@ const jobs = [
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         need(wide <= 0, `${path || 'home'} scrolls sideways by ${wide}px at ${width}px wide`);
         const spill = await page.evaluate(() =>
-          [...document.querySelectorAll('.toy')].filter((toy) => [...toy.querySelectorAll('*')].some((el) => el.getBoundingClientRect().right > toy.getBoundingClientRect().right + 1)).map((toy) => toy.className)
+          [...document.querySelectorAll('.toy, .device')].filter((toy) => [...toy.querySelectorAll('*:not(svg *)')].some((el) => el.getBoundingClientRect().right > toy.getBoundingClientRect().right + 1)).map((toy) => toy.className)
         );
         need(!spill.length, `${spill.join(', ')} spills out of its card at ${width}px wide`);
         if (width !== 1440) return;
@@ -62,30 +62,47 @@ const jobs = [
       })
     )
   ),
-  // The sky: the right number of stars, a star of your own, Notey talks
+  // The device: a hole for every note, and the parts do what they say
   () =>
     visit('', {}, async (page) => {
-      await page.waitForFunction(() => !document.querySelector('.home').hasAttribute('data-entrance'));
-      await page.waitForTimeout(900);
-      need((await page.textContent('[data-note-count]')).startsWith('1,150'), 'The sky lost count of its stars');
-      await page.mouse.click(1250, 330);
-      need((await page.textContent('[data-note-count]')).includes('1 of yours'), 'A click on the sky adds no star');
-      await page.click('[data-notey-button]');
-      need((await page.textContent('[data-notey-says]')) === 'noted.', 'Notey has gone quiet');
+      await page.waitForTimeout(500);
+      const holes = await page.$eval('[data-speaker] path', (path) => path.getAttribute('d').split('M').length - 1);
+      need(holes === 1150, `The speaker has ${holes} holes, not 1,150`);
+      const lit = () => page.$eval('[data-screen]', (c) => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some((v) => v > 200));
+      need(await lit(), 'The screen is blank');
+      await page.focus('[data-speaker]');
+      await page.keyboard.press('End');
+      need((await page.getAttribute('[data-speaker]', 'aria-valuenow')) === '1150', 'The last note is not note 1,150');
+      const sky = () => page.getAttribute('[data-stage]', 'data-sky');
+      const turn = async (key, times) => { for (let i = 0; i < times; i++) await page.keyboard.press(key); };
+      await page.focus('[data-knob="hour"]');
+      await turn('ArrowDown', 25);
+      need((await sky()) === 'night', 'The hour knob at midnight brings no moon');
+      await turn('ArrowUp', 12);
+      need((await sky()) === 'day', 'The hour knob at noon brings no sun');
+      const knob = await page.locator('[data-knob="wind"]').boundingBox();
+      await page.mouse.move(knob.x + 35, knob.y + 35);
+      await page.mouse.down();
+      await page.mouse.move(knob.x + 35, knob.y - 300, { steps: 4 });
+      await page.mouse.up();
+      need((await page.getAttribute('[data-knob="wind"]', 'aria-valuenow')) === '10', 'The wind knob does not turn');
+      need((await page.$eval('[data-cloud]', (c) => c.getAnimations()[0].playbackRate)) > 3, 'Full wind moves no cloud');
+      await page.click('[data-sound]');
+      need((await page.getAttribute('[data-sound]', 'aria-checked')) === 'true', 'The sound switch does not switch');
     }),
-  // The notebook opens from the homepage, turns, and comes back
+  // Every key opens its chapter, by mouse and by number
   () =>
     visit('', {}, async (page) => {
-      await page.waitForTimeout(3000);
-      await page.click('.aside');
-      await page.waitForFunction(() => location.hash.startsWith('#notebook'));
-      await page.waitForTimeout(1200);
-      await page.click('.scrapbook__word:has-text("open")');
-      await page.waitForFunction(() => location.hash === '#notebook/contents');
-      await page.click('[data-home-show="intro"]');
-      await page.waitForFunction(() => !location.hash);
-      await page.waitForTimeout(900);
-      need(await page.isVisible('#intro-name'), 'Closing the notebook does not bring the homepage back');
+      const ids = await page.$$eval('[data-key][href^="#"]', (keys) => keys.map((key) => key.hash.slice(1)));
+      need(ids.length === 7, `The device has ${ids.length} chapter keys, not 7`);
+      for (const id of ids) need(await page.locator(`section[id="${id}"]`).count(), `The key for ${id} opens nothing`);
+      await page.click('[data-key="1"]');
+      await page.waitForFunction(() => location.hash === '#notes');
+      await page.keyboard.press('5');
+      await page.waitForFunction(() => location.hash === '#eight-years');
+      await page.waitForFunction(() => Math.abs(document.querySelector('#eight-years').getBoundingClientRect().top) < 60);
+      await page.keyboard.press('8');
+      await page.waitForURL('**/thinking/');
     }),
   // The toys do what they say
   () =>

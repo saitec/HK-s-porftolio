@@ -12,12 +12,12 @@ export const PERSON = {
 
 /** Where to reach him: only addresses he has published himself */
 export const LINKS = [
-  { href: 'https://www.linkedin.com/in/shreyas-h-karanth/', label: 'LinkedIn', brand: 'linkedin' },
-  { href: 'https://medium.com/@shreyaskaranth', label: 'Medium', brand: 'medium' },
-  { href: 'https://x.com/shreyas94', label: 'X', brand: 'x' },
+  { href: 'https://www.linkedin.com/in/shreyas-h-karanth/', label: 'LinkedIn' },
+  { href: 'https://medium.com/@shreyaskaranth', label: 'Medium' },
+  { href: 'https://x.com/shreyas94', label: 'X' },
 ];
 
-/** The notes he counted in January 2020: the sky has a star for each */
+/** The notes he counted in January 2020: the speaker on the homepage has a hole for each */
 export const NOTES = 1150;
 
 /**

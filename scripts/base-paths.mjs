@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // What sits at the root of the built site. A new page or public folder goes here
-const ROOTS = ['images', 'fonts', 'textures', 'thinking', 'colophon', 'favicon', 'apple-touch-icon', 'og-image', 'llms\\.txt', 'sitemap-index', '#notebook'];
+const ROOTS = ['fonts', 'thinking', 'colophon', 'favicon', 'apple-touch-icon', 'og-image', 'llms\.txt', 'sitemap-index', '#'];
 
 async function files(dir) {
   const found = [];

@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from 'react';
  * Nirant Kasliwal.
  */
 const PROBLEMS = [
-  { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: -2, color: '#f5c42c' },
-  { text: "Customers aren't biting. Sales is out of ideas.", back: "that's your problem", tilt: 1.6, color: '#ff9cc4' },
-  { text: "Demo's tomorrow. There are no slides. Marketing is slammed.", back: "that's still your problem", tilt: -1.2, color: '#9fdc6c' },
-  { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 2.2, color: '#8ecbff' },
+  { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: 0, color: '#ff4d12' },
+  { text: "Customers aren't biting. Sales is out of ideas.", back: "that's your problem", tilt: 0, color: '#f3f3f0' },
+  { text: "Demo's tomorrow. There are no slides. Marketing is slammed.", back: "that's still your problem", tilt: 0, color: '#a9a9a5' },
+  { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 0, color: '#d9d9d5' },
 ];
 const DESKS = [
   { id: 'eng', name: 'Engineering' },
@@ -80,7 +80,7 @@ export default function WhoseProblem() {
           <div className="whose__end">
             <p className="toy__big">4 out of 4.</p>
             <p>Congratulations, you're a product manager.</p>
-            <button type="button" className="grain-button" onClick={again}>
+            <button type="button" className="key" onClick={again}>
               Do next week
             </button>
           </div>
@@ -97,7 +97,7 @@ export default function WhoseProblem() {
         {DESKS.map((desk) => (
           <button key={desk.id} type="button" ref={(el) => (desks.current[desk.id] = el)} className="whose__desk" data-you={desk.id === 'you' || undefined} disabled={done} aria-disabled={busy || undefined} onClick={() => give(desk.id)}>
             <span className="whose__pile" aria-hidden="true">
-              {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--c': p.color, rotate: `${p.tilt * 4}deg`, translate: `${(i - 1.5) * 13}px ${(i % 2) * -4}px` }} />)}
+              {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--c': p.color, translate: `${(i - 1.5) * 20}px 0` }} />)}
             </span>
             {desk.name}
           </button>

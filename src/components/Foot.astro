@@ -1,0 +1,40 @@
+---
+/** Where else to find him, at the end of every page */
+import { LINKS, PERSON } from '@/data/site';
+---
+
+<footer class="foot">
+  <p>{PERSON.name}<br />{PERSON.city}</p>
+  <ul aria-label="Elsewhere">
+    {LINKS.map(({ href, label }) => <li><a href={href} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
+  </ul>
+</footer>
+
+<style>
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 var(--gutter);
+    padding: 24px 0 40px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    text-transform: lowercase;
+  }
+
+  p {
+    color: var(--quiet);
+  }
+
+  ul {
+    display: flex;
+    gap: clamp(16px, 2.4vw, 32px);
+  }
+
+  a {
+    display: inline-block;
+    padding: 12px 0;
+    margin-top: -12px;
+    text-decoration: none;
+  }
+</style>

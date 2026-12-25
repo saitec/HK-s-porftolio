@@ -27,21 +27,17 @@ const fullTitle = title === 'Home' ? `${PERSON.name} - ${PERSON.role}` : `${titl
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- Always a night sky: dark controls and scrollbars from the start, and the browser's bar in
-     the sky's colour, plain black in every theme -->
+<!-- Black everywhere: dark controls and scrollbars from the start, and the browser's bar to match -->
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#000000" />
 <meta name="generator" content={Astro.generator} />
 
-<!-- Icons: Notey, as on the homepage -->
+<!-- Icons: the orange knob (scripts/render-icons.mjs) -->
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-<!-- Fonts, all self-hosted (global.css): Allo to read and for display, with tabular figures
-     for numbers (its regular weight preloaded, as the first screen is set in it); Permanent
-     Marker for the scrapbook's headings; Reenie Beanie for what is written by hand. Code
-     uses the system's monospace -->
-<link rel="preload" href="/fonts/allo/Allo-Regular.woff2" as="font" type="font/woff2" crossorigin />
+<!-- One typeface, self-hosted -->
+<link rel="preload" href="/fonts/inter-tight/inter-tight.woff2" as="font" type="font/woff2" crossorigin />
 
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL} />

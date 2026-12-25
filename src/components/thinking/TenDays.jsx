@@ -89,7 +89,7 @@ export default function TenDays() {
         <span>intense</span>
       </p>
       <p className="toy__say">{remark(values, t)}</p>
-      <button type="button" className="grain-button" onClick={run}>
+      <button type="button" className="key" onClick={run}>
         {running ? 'Start over' : 'Run another ten days'}
       </button>
     </div>

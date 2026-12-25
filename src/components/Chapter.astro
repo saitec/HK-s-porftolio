@@ -1,0 +1,72 @@
+---
+/** One chapter of the manual: its number and title on the left, its words and its figure beside them */
+import { CHAPTERS } from '@/data/chapters';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const at = CHAPTERS.findIndex((chapter) => chapter.id === id);
+const { title, note } = CHAPTERS[at];
+---
+
+<section class="chapter" id={id} aria-labelledby={`${id}-title`}>
+  <header>
+    <p class="chapter__number" aria-hidden="true">{at + 1}</p>
+    <h2 id={`${id}-title`}>{title}</h2>
+    <p class="chapter__note">{note}</p>
+  </header>
+  <div class="chapter__words"><slot /></div>
+  <div class="chapter__side"><slot name="side" /></div>
+</section>
+
+<style>
+  .chapter {
+    display: grid;
+    gap: 32px 40px;
+    padding: 20px 0 clamp(72px, 10vw, 136px);
+    border-top: 1px solid var(--line);
+  }
+
+  .chapter__number {
+    font-size: 15px;
+  }
+
+  h2 {
+    margin-top: clamp(20px, 4vw, 56px);
+    font-size: clamp(40px, 5vw, 68px);
+  }
+
+  .chapter__note {
+    margin-top: 10px;
+    color: var(--quiet);
+  }
+
+  .chapter__words {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    max-width: 34em;
+    font-size: 17px;
+  }
+
+  @media (min-width: 820px) {
+    .chapter {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .chapter header {
+      grid-row: span 2;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .chapter {
+      grid-template-columns: 4fr 4fr 4fr;
+    }
+
+    .chapter header {
+      grid-row: auto;
+    }
+  }
+</style>

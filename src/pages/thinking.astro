@@ -4,10 +4,6 @@
  * linking to the original, then everything he has published.
  */
 import BaseLayout from '@layouts/BaseLayout.astro';
-import ContentContainer from '@components/ContentContainer.astro';
-import ContentHeader from '@components/ContentHeader.astro';
-import Link from '@components/Link.astro';
-import Sheet from '@components/sheet/Sheet.astro';
 import WhoseProblem from '@components/thinking/WhoseProblem.jsx';
 import TwoUsers from '@components/thinking/TwoUsers.jsx';
 import TenDays from '@components/thinking/TenDays.jsx';
@@ -19,38 +15,38 @@ const link = (title: string) => writing.find((piece) => piece.title.startsWith(t
 ---
 
 <BaseLayout title="things I think" description="Shreyas Karanth's essays on product management, turned into things you can poke: whose problem it is, who the user is, and whether you'd give it eight years.">
-  <Sheet>
-    <ContentContainer>
-      <ContentHeader title="Things I think" note="with buttons, so you can argue back" />
+    <div class="page">
+      <h1>Things I think</h1>
+      <p class="page__note">with buttons, so you can argue back</p>
       <p class="lead">I wrote these down between 2018 and 2021. Essays are long and you're busy, so here they are as toys. The full versions are linked under each one.</p>
 
       <section class="thought" aria-labelledby="whose">
         <h2 id="whose">Whose problem is it?</h2>
         <p>It's your first week in product. Give each problem to the right team.</p>
         <WhoseProblem client:visible />
-        <p class="source">From <Link href="https://nirantk.com/writing/shreyas/">a chat with Nirant Kasliwal</Link>, June 2020</p>
+        <p class="source">From <a target="_blank" rel="noopener noreferrer" href="https://nirantk.com/writing/shreyas/">a chat with Nirant Kasliwal</a>, June 2020</p>
       </section>
 
       <section class="thought" aria-labelledby="two">
         <h2 id="two">Which user?</h2>
         <p>"Know your user" is good advice. In enterprise there are two of them. You have one quarter, so pick what to build.</p>
         <TwoUsers client:visible />
-        <p class="source">From <Link href={link('Know thy user')}>Know thy user, part 1</Link>, January 2021</p>
+        <p class="source">From <a target="_blank" rel="noopener noreferrer" href={link('Know thy user')}>Know thy user, part 1</a>, January 2021</p>
       </section>
 
       <section class="thought" aria-labelledby="ten">
         <h2 id="ten">Ten days of work</h2>
         <p>One of them does 10% a day. The other one does whatever this is.</p>
         <TenDays client:visible />
-        <p class="aside-note">I'm the pink one. I'm trying to be a little more like the other one.</p>
-        <p class="source">From <Link href={link('Intensity')}>Intensity or consistency?</Link>, January 2019</p>
+        <p class="aside">I'm the orange one. I'm trying to be a little more like the other one.</p>
+        <p class="source">From <a target="_blank" rel="noopener noreferrer" href={link('Intensity')}>Intensity or consistency?</a>, January 2019</p>
       </section>
 
       <section class="thought" aria-labelledby="eight">
         <h2 id="eight">Would you give it eight years?</h2>
         <p>Walter Gilbert was a physicist, then a biologist with a Nobel prize, then a founder, then an artist. He told us to only pick something if you'd stick with it for eight years. Try it on your next big idea.</p>
         <EightYears client:visible />
-        <p class="source">From <Link href={link('A Sunday')}>A Sunday morning with a Nobel laureate</Link>, January 2019</p>
+        <p class="source">From <a target="_blank" rel="noopener noreferrer" href={link('A Sunday')}>A Sunday morning with a Nobel laureate</a>, January 2019</p>
       </section>
 
       <section class="thought" aria-labelledby="all">
@@ -69,6 +65,5 @@ const link = (title: string) => writing.find((piece) => piece.title.startsWith(t
           }
         </ul>
       </section>
-    </ContentContainer>
-  </Sheet>
+    </div>
 </BaseLayout>

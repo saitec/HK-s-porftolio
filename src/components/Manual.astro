@@ -1,0 +1,320 @@
+---
+/**
+ * The manual under the device: who Shreyas is and what he thinks, in seven chapters
+ * (data/chapters.ts). Everything said here is from something he has published or said in public
+ * (the sources are on the colophon). Keep it that way.
+ */
+import Chapter from '@components/Chapter.astro';
+import { writing } from '@/data/writing';
+
+const essay = (title: string) => writing.find((piece) => piece.title.startsWith(title))!.href;
+const away = { target: '_blank', rel: 'noopener noreferrer' };
+---
+
+<div class="manual">
+  <Chapter id="hello">
+    <p>I'm a <b>product manager</b> in Bengaluru. I used to be an <b>engineer</b>, so I've been on both ends of the question "how hard can it be?"</p>
+    <p>I studied computer science at R. V. College of Engineering, joined Soroco as an intern in 2016 and kept getting new job titles.</p>
+    <p>Titles 4 and 5 are the interesting bit. More on that <a href="#switch">two chapters down</a>.</p>
+    <Fragment slot="side">
+      <svg class="figure" viewBox="0 0 360 230" role="img" aria-label="Line drawing of a Bengaluru auto rickshaw">
+        <path d="M57 186q-5-54 21-86l31-50q5-8 14-8h134q32 0 38 30l13 114h-27M234 186H98" />
+        <path d="M94 44q90-16 184 2" />
+        <path d="M78 100q9 26 9 60h22V76q0-14 12-14h74v98h-86M214 62h48q12 0 14 14l6 36h-68Z" />
+        <path d="M195 160h19V62M150 160v-24q0-8 8-8h37M112 118l-20-10" />
+        <path d="M214 136h88" class="thin" />
+        <circle cx="76" cy="190" r="19" /><circle cx="76" cy="190" r="6" />
+        <circle cx="257" cy="190" r="21" /><circle cx="257" cy="190" r="7" />
+        <circle class="hot" cx="67" cy="138" r="8" />
+        <path class="thin" d="M20 214H340" />
+      </svg>
+      <ol class="rows" aria-label="Soroco, 2016 on">
+        {['Intern', 'Software Engineer', 'Senior Engineer', 'Technical Lead', 'Product Manager', 'Senior PM'].map((job, i) => <li><span>{i + 1}</span>{job}</li>)}
+      </ol>
+      <p class="total"><span>total</span>1 company</p>
+    </Fragment>
+  </Chapter>
+
+  <Chapter id="notes">
+    <p>I forget things. In college that was fine, there were only two things to remember.</p>
+    <p>Five months into my first job, it wasn't. So in May 2016 I started writing everything down. By January 2020 I had <b>1,150 notes</b>.</p>
+    <p>Ask me about a meeting from six months ago and I can <a href={essay('How I wrote')} {...away}>look it up</a>.</p>
+    <p>They lived in Evernote, until I read it had changed CEO twice in three years. I packed up all 1,150 and moved to Notion.</p>
+    <Fragment slot="side">
+      <h3>The system</h3>
+      <p class="under">it's barely a system</p>
+      <ol class="rows" aria-label="Every single morning">
+        {['Open one new note', 'To-do list goes on top', 'Everything else, under it', 'Keep it open all day', 'Miss when the list was short'].map((step, i) => <li><span>{i + 1}</span>{step}</li>)}
+      </ol>
+    </Fragment>
+  </Chapter>
+
+  <Chapter id="switch">
+    <p>I was still in tech when I noticed <b>90% of the articles I read</b> were about product. A clue.</p>
+    <p>So I moved. My first big thing was one screen to run all our automation. We made it for ourselves. Then customers wanted it too, so we sold it.</p>
+    <p>I also like giving demos. I did not see that coming.</p>
+    <!-- The two halves are both there to read; the switch lights one -->
+    <fieldset class="flip">
+      <legend class="sr-only">Engineer or product manager</legend>
+      <label><input type="radio" name="job" class="sr-only" /><b>engineer</b><span>Code gave me instant gratification.</span></label>
+      <label><input type="radio" name="job" class="sr-only" checked /><b>product</b><span>Product doesn't do that. You find out if you were right in a few months.</span></label>
+      <i aria-hidden="true"></i>
+    </fieldset>
+    <Fragment slot="side">
+      <h3>What got harder</h3>
+      <p class="under">I was going to say six things</p>
+      <ol class="rows">
+        {['Not opening the code', "Writing for people who don't code", 'Being organised. Pretty crazy', "Saying 'not now' to nice people", "Being accountable for things I don't control", "Nobody's job? My job", 'Waiting ages for any feedback'].map((thing, i) => <li class:list={{ hot: i === 6 }}><span>{i + 1}</span>{thing}</li>)}
+      </ol>
+      <p class="under"><a href="https://nirantk.com/writing/shreyas/" {...away}>the long answer</a></p>
+    </Fragment>
+  </Chapter>
+
+  <Chapter id="enterprise">
+    <p>The <b>buyer</b> signs the cheque and may never open the thing. The <b>end user</b> opens it every day and nobody asked them.</p>
+    <p>Build for the buyer and you sell more. Build for the end user and they stay. You need both. Sorry.</p>
+    <p><a href={essay('Know thy user')} {...away}>How to get to know them</a></p>
+    <svg class="figure figure--small" viewBox="0 0 360 120" role="img" aria-label="User is not equal to buyer">
+      <circle cx="61" cy="60" r="52" /><circle cx="299" cy="60" r="52" />
+      <path class="hot" d="M148 48h64M148 72h64M200 26l-40 68" />
+      <text x="61" y="65">user</text><text x="299" y="65">buyer</text>
+    </svg>
+    <Fragment slot="side">
+      <h3>Enterprise</h3>
+      <p class="under">compared to a normal app</p>
+      <ul class="rows" aria-label="Easier">
+        <li><span>easier</span>You can just ring your customers</li>
+        <li><span></span>Success is a number with a currency sign</li>
+      </ul>
+      <ul class="rows" aria-label="Harder">
+        <li><span>harder</span>A few hundred new users is a good week</li>
+        <li><span></span>One customer is 20% of revenue. Their odd request is now a feature</li>
+        <li><span></span>Competitors won't show you a thing</li>
+      </ul>
+      <p class="under"><a href={essay('USS Enterprise')} {...away}>more, plus a spaceship</a></p>
+    </Fragment>
+  </Chapter>
+
+  <Chapter id="eight-years">
+    <p><b>Walter Gilbert</b> came to our office one Sunday. He was a physicist. Then he was a biologist, and got a Nobel prize for it. Then he co-founded Biogen. Then he became an artist.</p>
+    <p>He said only pick a thing if you'd give it <b>at least eight years</b>. My sums say the same.</p>
+    <p>How does he handle the highs and lows? Champagne for the highs. He forgets the lows.</p>
+    <p><a href={essay('A Sunday')} {...away}>the notes I took</a></p>
+    <Fragment slot="side">
+      <svg class="figure figure--dial" viewBox="-120 -120 240 240" role="img" aria-label="A dial with eight marks, one for each year">
+        <circle r="112" />
+        {Array.from({ length: 48 }, (_, i) => <path class={i % 6 ? 'thin' : undefined} d={`M0-${i % 6 ? 101 : 92}V-106`} transform={`rotate(${i * 7.5})`} />)}
+        {Array.from({ length: 8 }, (_, i) => <text x={(Math.sin(((i + 1) * Math.PI) / 4) * 76).toFixed(1)} y={(-Math.cos(((i + 1) * Math.PI) / 4) * 76 + 5).toFixed(1)}>{i + 1}</text>)}
+        <path class="hot hand" d="M0 14V-58" /><circle class="hub" r="6" />
+      </svg>
+      <ol class="rows" aria-label="One new career">
+        <li><span>2 yrs</span>learn the basics</li>
+        <li><span>2 yrs</span>do what was expected</li>
+        <li><span>2 to 5</span>something new</li>
+      </ol>
+      <p class="total"><span>total</span>about 8 years</p>
+    </Fragment>
+  </Chapter>
+
+  <Chapter id="questions">
+    <h3>Process or outcome?</h3>
+    <p>Everyone cares about the outcome. The only thing that changes is <b>when they check</b>.</p>
+    <svg class="figure figure--small" viewBox="0 0 360 84" role="img" aria-label="A scale from checking in a few days to checking in a few years. Me, roughly: towards the years">
+      <path d="M1 40H359" />
+      {Array.from({ length: 37 }, (_, i) => <path class="thin" d={`M${1 + i * 9.944} ${i % 6 ? 33 : 26}V40`} />)}
+      <path class="fill" d="M242 36l-7-14h14Z" />
+      <text x="242" y="14">me, roughly</text>
+      <text x="0" y="66" class="start">in a few days</text><text x="360" y="66" class="end">in a few years</text>
+    </svg>
+    <p>Someone on your team checks on Friday. Someone else checks in 2030. It helps to <a href={essay('Am I process')} {...away}>know which is which</a>.</p>
+    <Fragment slot="side">
+      <h3>Steady or intense?</h3>
+      <p>Ten days of work. You can do 10% a day, or 5% today, 15% tomorrow and see how it goes. Both get done.</p>
+      <p>Big companies like steady. A startup's plan looks like a speck of dust being bumped around, so it needs the other kind.</p>
+      <p>I'm the other kind. I'm trying to be <a href={essay('Intensity')} {...away}>a little more consistent</a> day by day. Some days.</p>
+    </Fragment>
+  </Chapter>
+
+  <Chapter id="writing">
+    <p>The first three I wrote for <b>Product in Prose</b>, with Pallavi Sreerama.</p>
+    <p>If you'd rather press buttons, <a href="/thinking/">there are some</a>.</p>
+    <ul class="rows rows--links" slot="side">
+      <li class="soon"><span>soon</span>Know thy user, part 2. Coming soon since January 2021</li>
+      {writing.map(({ title, href, date }) => <li><a href={href} {...away}><span>{date}</span>{title}</a></li>)}
+    </ul>
+  </Chapter>
+</div>
+
+<style is:global>
+  .manual {
+    margin: 0 var(--gutter);
+  }
+
+  .manual h3 {
+    font-size: 26px;
+  }
+
+  .chapter__side {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .manual .under {
+    margin-top: -6px;
+    color: var(--quiet);
+  }
+
+  /* A figure: hairlines, and one thing in the accent */
+  .figure {
+    width: 100%;
+    max-width: 420px;
+    margin: 6px 0 18px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+
+  .figure--small {
+    margin-top: 20px;
+  }
+
+  .figure--dial {
+    max-width: 240px;
+  }
+
+  .figure .thin {
+    stroke: #7a7a76;
+    stroke-width: 1;
+  }
+
+  .figure .hot {
+    stroke: var(--accent);
+    stroke-width: 2.4;
+  }
+
+  .figure circle.hot,
+  .figure .fill,
+  .figure .hub {
+    fill: var(--accent);
+    stroke: none;
+  }
+
+  .figure text {
+    fill: var(--white);
+    stroke: none;
+    font-size: 14px;
+    text-anchor: middle;
+  }
+
+  .figure text.start {
+    text-anchor: start;
+  }
+
+  .figure text.end {
+    text-anchor: end;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .figure .hand {
+      animation: hand 16s steps(8) infinite;
+    }
+  }
+
+  @keyframes hand {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .rows li,
+  .rows--links a,
+  .total {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    padding: 9px 0;
+    line-height: 1.35;
+    border-top: 1px solid var(--line);
+  }
+
+  .rows li > span,
+  .rows--links a > span,
+  .total span {
+    color: var(--quiet);
+  }
+
+  .rows .hot,
+  .rows .hot > span,
+  .total {
+    color: var(--accent);
+  }
+
+  .total {
+    margin-top: -14px;
+    border-color: var(--accent);
+  }
+
+  .rows--links li:not(.soon) {
+    display: block;
+    padding: 0;
+  }
+
+  .rows--links a,
+  .rows--links .soon {
+    grid-template-columns: 84px 1fr;
+    padding: 13px 0;
+    text-decoration: none;
+  }
+
+  .rows--links .soon {
+    border-top: 0;
+    color: var(--quiet);
+  }
+
+  .flip {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 12px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--panel);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .flip label {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 16px;
+    color: var(--quiet);
+    cursor: pointer;
+    transition: color 160ms;
+  }
+
+  .flip label:has(:checked) {
+    color: var(--ink);
+  }
+
+  .flip label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    border-radius: 6px;
+  }
+
+  .flip i {
+    position: absolute;
+    inset: 4px 50% 4px 4px;
+    border-radius: 4px;
+    background: var(--cap);
+    transition: translate 220ms var(--snap);
+  }
+
+  .flip:has(label:nth-of-type(2) :checked) i {
+    translate: calc(100% + 0px) 0;
+  }
+</style>

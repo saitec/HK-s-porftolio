@@ -1,23 +1,25 @@
 # Shreyas H Karanth
 
-![The homepage: a notebook with a face, a short intro, and a sky with 1,150 stars over pink clouds](docs/home.png)
+![The homepage: his name in thin letters, and a flat grey device with an orange knob floating among striped white clouds, on black](docs/home.png)
 
 A personal site for [Shreyas H Karanth](https://www.linkedin.com/in/shreyas-h-karanth/), a product manager in Bengaluru who used to be the engineer.
 
-He once counted his work notes and got to 1,150. So the sky has 1,150 stars, and each one is a note. Point at one and it tells you which. Click an empty bit and you get a star too.
+He once counted his work notes and got to 1,150. So the device on the homepage has a speaker with 1,150 holes. Point at one and the screen tells you which note it is.
 
-It talks as Shreyas, using things he has published, and he has said yes to it. New words in his voice need his yes too.
+It talks as Shreyas, using things he has published. New words in his voice need his yes.
 
 ## What's in it
 
-- **The homepage.** Three short paragraphs, the time in Bengaluru, and Notey, who stands in for a photo
-- **The notebook.** Seven chapters, turning pages, a lot of stickers
+- **The device.** The orange knob is the wind. The grey one is the hour, and moves the sun. Double-click it to come back to now. Keys 1 to 8 work from your keyboard too. Sound is off until you switch it on
+- **The manual.** Seven chapters under the device, a key for each
 - **[/thinking/](src/pages/thinking.astro).** Four of his ideas as toys you can press, then links to all seven essays
 - **[/colophon/](src/content/pages/colophon.mdx).** Who made what, and where every fact is from
 
-![The notebook, open at the chapter about moving from engineering to product](docs/notebook.png)
+![The manual, at the chapter about moving from engineering to product](docs/manual.png)
 
-![Two of the toys: whose problem is it, and which user](docs/thinking.png)
+![One of the toys: two faces made of dots, and a fader between them](docs/toys.png)
+
+<img src="docs/phone.png" width="300" alt="The device on a phone, stacked upright">
 
 ## Run it
 
@@ -39,12 +41,12 @@ It opens at http://localhost:4321.
 |---|---|
 | His name, role, city or links | `src/data/site.ts` |
 | The words on the homepage | `src/pages/index.astro`, near the top |
-| A page in the notebook | `src/data/scrapbook.ts` |
+| A chapter of the manual | `src/components/Manual.astro`, and its name in `src/data/chapters.ts` |
 | The list of essays | `src/data/writing.ts` |
 | A toy | `src/components/thinking/` |
-| A sticker | `scripts/render-stickers.mjs`, then the two commands at the top of it |
-| The skies | `src/data/sky-themes.ts` and `scripts/render-sky.mjs` |
-| Notey into a photo | `src/pages/index.astro`, look for `<Notey live` |
+| The colours | the top of `src/styles/global.css` |
+| The clouds | their shapes in `src/lib/clouds.ts`, where they float in `src/pages/index.astro` |
+| What the device does | `src/lib/device.ts` |
 
 ## Putting it live
 
@@ -54,8 +56,8 @@ To undo a change, revert the commit and push.
 
 ## Whose work is this
 
-The design and most of the code are [Diogo Palhais's](https://github.com/diogopalhais/diogopalhais.github.io). This site is built on his. He shared the code under MIT, and [his licence](LICENSE) is kept as it was. His words and pictures are not here.
+This started from [Diogo Palhais's site](https://github.com/diogopalhais/diogopalhais.github.io). He shared the code under MIT, and [his licence](LICENSE) is kept as it was. His words and pictures are not here.
 
-New in this one: the words, Notey, the stickers, the star map, the toys and the five Bengaluru skies.
+The look is new. It owes a lot to teenage engineering, who have nothing to do with it.
 
 The facts come from [an interview with Nirant Kasliwal](https://nirantk.com/writing/shreyas/) and [Shreyas's essays](https://medium.com/@shreyaskaranth). The essays are his. The fonts have their own licences, next to them in `public/fonts/`.

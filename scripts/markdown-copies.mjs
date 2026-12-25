@@ -1,13 +1,10 @@
 /**
  * Markdown for agents: after a build, each page gets a Markdown copy beside it (index.md next to
- * index.html), so an AI agent can read the page's words without the page's layout. The worker in
- * serverless/markdown answers a request that asks for text/markdown with this copy; browsers
- * still get the HTML.
+ * index.html), so an AI agent can read the page's words without the page's layout. 
  *
  * A copy holds the page's title, description and address, then its <main> as Markdown. Left out:
  * pictures, icons and buttons, anything hidden from screen readers as decoration
- * (aria-hidden), and the few parts that only make sense on screen (SKIP). The scrapbook's pages
- * that aren't open are marked inert as well as aria-hidden: those are kept, they are content.
+ * (aria-hidden), and the few parts that only make sense on screen (SKIP).
  *
  * Not copied: pages that only redirect, and the 404 page.
  *
@@ -21,10 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { parseHTML } from 'linkedom';
 import TurndownService from 'turndown';
 
-// Only there on screen: Bengaluru's time and weather, the scrapbook's hint, page numbers and the
-// chapter's name over each of its pages, and the live line that tells a screen reader which
-// page is open
-const SKIP = ['.where', '.scrapbook__hint', '.scrapbook__folio', '.scrapbook__chapter-kicker', '[aria-live]'];
+// Only there on screen: the device, which the manual under it says in words
+const SKIP = ['.device', '[aria-live]'];
 const DROP = ['script', 'style', 'noscript', 'template', 'svg', 'img', 'picture', 'video', 'audio', 'iframe', 'canvas', 'button', 'form'];
 const INLINE = new Set(['A', 'SPAN', 'STRONG', 'EM', 'B', 'I', 'SMALL', 'TIME', 'MARK', 'CODE']);
 
@@ -120,7 +115,7 @@ function llmsTxt(pages) {
     '',
     `> ${home?.description ?? ''}`,
     '',
-    'Every page here has a Markdown copy: ask for the page with `Accept: text/markdown`, or add `index.md` to its address.',
+    'Every page here has a Markdown copy: add `index.md` to its address.',
     '',
     '## Pages',
     '',

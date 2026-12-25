@@ -1,0 +1,291 @@
+---
+/**
+ * The device: a speaker with a hole for every note Shreyas counted, a little screen, two knobs, a
+ * switch, and a key for each chapter of the manual under it. scripts: lib/device.ts.
+ * Without the script the keys are still plain links.
+ */
+import { NOTES } from '@/data/site';
+import { CHAPTERS } from '@/data/chapters';
+
+const COLS = 50;
+const ROWS = NOTES / COLS;
+const holes = Array.from({ length: NOTES }, (_, i) => `M${(i % COLS) + 0.22} ${Math.floor(i / COLS) + 0.5}a.28.28 0 1 0 .56 0a.28.28 0 1 0-.56 0`).join('');
+const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
+---
+
+<div class="device" data-device>
+  <div class="device__speaker" role="slider" tabindex="0" aria-label="The notes" aria-valuemin="1" aria-valuemax={NOTES} aria-valuenow="1" data-speaker data-cols={COLS} data-rows={ROWS}>
+    <svg viewBox={`0 0 ${COLS} ${ROWS}`} aria-hidden="true">
+      <path d={holes}></path>
+      <circle r="0" data-hole></circle>
+    </svg>
+  </div>
+
+  <div class="device__screen"><canvas data-screen aria-hidden="true"></canvas></div>
+
+  <div class="device__knobs">
+    {
+      [
+        { id: 'wind', label: 'wind', min: 0, max: 10, now: 3 },
+        { id: 'hour', label: 'hour', min: 0, max: 24, now: 12 },
+      ].map(({ id, label, min, max, now }) => (
+        <div class="knob">
+          <svg class="knob__ticks" viewBox="-50 -50 100 100" aria-hidden="true">
+            {ticks.map((turn) => <path d="M0-49V-44" transform={`rotate(${turn})`} />)}
+          </svg>
+          <div class:list={['knob__cap', `knob__cap--${id}`]} role="slider" tabindex="0" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={now} data-knob={id} />
+          <span class="knob__label" aria-hidden="true">{label}</span>
+        </div>
+      ))
+    }
+    <button type="button" class="switch" role="switch" aria-checked="false" data-sound>
+      <span class="switch__track" aria-hidden="true"></span>
+      <span class="knob__label">sound</span>
+    </button>
+  </div>
+
+  <nav class="device__keys" aria-label="Chapters">
+    {
+      CHAPTERS.map(({ id, key, title }, i) => (
+        <a href={`#${id}`} data-key={i} data-title={title}>
+          <span class="cap" aria-hidden="true">{i + 1}</span>
+          <span>{key}</span>
+        </a>
+      ))
+    }
+    <a href="/thinking/" data-key={CHAPTERS.length} data-title="things I think">
+      <span class="cap cap--go" aria-hidden="true"><svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 .8v10.4L11 6Z" fill="currentColor" /></svg></span>
+      <span>toys</span>
+    </a>
+  </nav>
+</div>
+
+<style>
+  .device {
+    --gap: 30px;
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template: 'speaker screen knobs' auto 'keys keys keys' auto / 34fr 40fr auto;
+    gap: 26px var(--gap);
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: var(--gap);
+    border-radius: 14px;
+    background: var(--shell);
+    color: var(--ink);
+    box-shadow: 0 10px 0 var(--shell-edge);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .device :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .device__speaker {
+    grid-area: speaker;
+    align-self: center;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+
+  .device__speaker svg {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .device__speaker path {
+    fill: #1d1d1b;
+  }
+
+  .device__speaker circle {
+    fill: var(--accent);
+  }
+
+  .device__screen {
+    grid-area: screen;
+    position: relative;
+    min-height: 176px;
+    border-radius: 6px;
+    background: #000;
+    overflow: hidden;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 14px;
+    width: calc(100% - 28px);
+    height: calc(100% - 28px);
+  }
+
+  .device__knobs {
+    grid-area: knobs;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .knob {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    width: 96px;
+  }
+
+  .knob__ticks {
+    width: 96px;
+    height: 96px;
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .knob__cap {
+    position: absolute;
+    top: 13px;
+    left: 13px;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: var(--accent);
+    rotate: var(--turn, 0deg);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .knob__cap:active {
+    cursor: grabbing;
+  }
+
+  .knob__cap--hour {
+    background: #3a3a38;
+  }
+
+  .knob__cap::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: calc(50% - 1.5px);
+    width: 3px;
+    height: 20px;
+    background: #fff;
+  }
+
+  .knob__label {
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  .switch {
+    display: grid;
+    justify-items: center;
+    gap: 24px;
+    min-width: 44px;
+    color: var(--ink);
+  }
+
+  .switch__track {
+    position: relative;
+    width: 24px;
+    height: 64px;
+    margin-top: 16px;
+    border-radius: 4px;
+    background: #1d1d1b;
+  }
+
+  .switch__track::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    bottom: 3px;
+    width: 18px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--cap);
+    transition: translate 160ms var(--snap), background-color 160ms;
+  }
+
+  .switch[aria-checked='true'] .switch__track::after {
+    translate: 0 -30px;
+    background: var(--accent);
+  }
+
+  .device__keys {
+    grid-area: keys;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 12px;
+  }
+
+  .device__keys a {
+    display: grid;
+    gap: 12px;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cap {
+    display: flex;
+    align-items: flex-start;
+    height: 74px;
+    padding: 11px 12px;
+    border-radius: 6px;
+    background: var(--cap);
+    font-size: 15px;
+    box-shadow: 0 5px 0 #a3a39e;
+    transition: translate 80ms, box-shadow 80ms, background-color 80ms;
+  }
+
+  .cap--go {
+    background: var(--accent);
+    box-shadow: 0 5px 0 #a82c03;
+  }
+
+  a:active .cap,
+  a[data-down] .cap {
+    translate: 0 4px;
+    box-shadow: 0 1px 0 #a3a39e;
+  }
+
+  a:active .cap--go,
+  a[data-down] .cap--go {
+    box-shadow: 0 1px 0 #a82c03;
+  }
+
+  @media (hover: hover) {
+    a:hover .cap:not(.cap--go) {
+      background: #fff;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .device {
+      --gap: clamp(18px, 4.4vw, 30px);
+      grid-template: 'screen screen' auto 'speaker speaker' auto 'knobs knobs' auto 'keys keys' auto / 1fr 1fr;
+      max-width: 560px;
+    }
+
+    .device__knobs {
+      justify-content: space-between;
+    }
+
+    .device__keys {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px 10px;
+    }
+
+    .cap {
+      height: 58px;
+    }
+  }
+</style>
+
+<script>
+  import { start } from '@/lib/device';
+  start();
+</script>

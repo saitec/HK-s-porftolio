@@ -12,31 +12,25 @@ const SAY = [
   [101, "People love it. Nobody ever bought it."],
 ];
 
-function Face({ mood, skin, hair, children }) {
-  // mood runs from 0 (grim) to 1 (delighted): the mouth bends and the brows lift with it
-  const bend = (mood - 0.44) * 34;
-  // Brows: inner ends down when cross, the whole brow up when pleased
-  const tilt = Math.min(0, (mood - 0.6) * 9);
-  const lift = 46 - Math.max(0, mood - 0.5) * 9;
+/**
+ * A face on a little screen, eleven dots by nine. mood runs from 0 (grim) to 1 (delighted): the
+ * mouth bends a dot at a time.
+ */
+function Face({ mood }) {
+  const bend = Math.round((mood - 0.5) * 5);
+  const lit = new Set(['2,2', '3,2', '2,3', '3,3', '7,2', '8,2', '7,3', '8,3']);
+  // Cross: the brows come down over the eyes' inner corners
+  if (mood < 0.3) ['3,2', '7,2'].forEach((dot) => lit.delete(dot));
+  for (let x = 1; x <= 9; x++) {
+    const out = Math.abs(x - 5) / 4;
+    lit.add(`${x},${Math.min(8, Math.max(5, Math.round(6.5 + bend * (0.5 - out ** 1.6))))}`);
+  }
   return (
-    <svg viewBox="0 0 120 130" className="face" aria-hidden="true">
-      <path d="M14 130c2-26 20-36 46-36s44 10 46 36Z" fill={hair} />
-      {children}
-      <ellipse cx="60" cy="60" rx="33" ry="38" fill={skin} />
-      <path d="M27 55c-3-34 14-44 34-44s36 10 32 44c-6-10-9-19-14-22-14 5-34 4-42-1-4 5-6 13-10 23Z" fill={hair} />
-      <g stroke="#2b2320" strokeWidth="3.4" strokeLinecap="round" fill="none">
-        <path d={`M39 ${lift + tilt}Q46 ${lift - mood * 5} 53 ${lift - tilt}`} />
-        <path d={`M67 ${lift - tilt}Q74 ${lift - mood * 5} 81 ${lift + tilt}`} />
-        <path d={`M45 78q15 ${bend} 30 0`} strokeWidth="4" />
-      </g>
-      <circle cx="47" cy="60" r="4" fill="#2b2320" />
-      <circle cx="73" cy="60" r="4" fill="#2b2320" />
-      {mood > 0.75 && (
-        <g fill="#ff7a66" opacity=".5">
-          <circle cx="38" cy="71" r="6" />
-          <circle cx="82" cy="71" r="6" />
-        </g>
-      )}
+    <svg viewBox="0 0 11 10" className="face" aria-hidden="true">
+      {Array.from({ length: 110 }, (_, i) => {
+        const [x, y] = [i % 11, Math.floor(i / 11)];
+        return <circle key={i} cx={x + 0.5} cy={y + 0.5} r="0.38" data-lit={lit.has(`${x},${y}`) || undefined} />;
+      })}
     </svg>
   );
 }
@@ -53,19 +47,14 @@ export default function TwoUsers() {
     <div className="toy two">
       <div className="two__pair">
         <figure>
-          <Face mood={buyer} skin="#c98d62" hair="#33343d">
-            <path d="M46 96l14 17 14-17 5 34H41Z" fill="#fff" />
-            <path d="M57 106h6l4 24H53Z" fill="#c8382c" />
-          </Face>
+          <Face mood={buyer} />
           <figcaption>
             <b>The buyer</b>
             Signs the cheque. May never open it.
           </figcaption>
         </figure>
         <figure>
-          <Face mood={user} skin="#a86d48" hair="#5b3a8c">
-            <path d="M44 100q16 16 32 0" fill="none" stroke="#8d6bd0" strokeWidth="6" strokeLinecap="round" />
-          </Face>
+          <Face mood={user} />
           <figcaption>
             <b>The end user</b>
             Opens it every day. Wasn't asked.

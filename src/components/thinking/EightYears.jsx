@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from 'react';
  * something new.
  */
 const STAGES = [
-  { from: 0, to: 2, text: 'learning the basics', color: 'var(--sky-ink)' },
-  { from: 2, to: 4, text: 'delivering what people expect', color: 'var(--sky-glint)' },
-  { from: 4, to: 9, text: 'maybe doing something new', color: '#9fdc6c' },
+  { from: 0, to: 2, text: 'learning the basics', color: '#8b8b87' },
+  { from: 2, to: 4, text: 'delivering what people expect', color: '#f3f3f0' },
+  { from: 4, to: 9, text: 'maybe doing something new', color: '#ff4d12' },
 ];
 const IDEAS = ['product management', 'the violin', 'pottery', 'a startup', 'sourdough', 'Rust'];
 
@@ -61,12 +61,12 @@ export default function EightYears() {
         {say ?? `Would you give ${name} eight years?`}
       </p>
       <div className="eight__buttons">
-        <button type="button" className="grain-button" onClick={() => setAnswer('yes')}>
+        <button type="button" className="key" onClick={() => setAnswer('yes')}>
           Yes, all eight
         </button>
         <button
           type="button"
-          className="grain-button"
+          className="key"
           onClick={() => {
             setAnswer('no');
             setThing('');

@@ -1,0 +1,26 @@
+---
+/** One cloud (lib/clouds.ts), in the current colour */
+import { CLOUDS, cuts } from '@/lib/clouds';
+
+interface Props {
+  shape: keyof typeof CLOUDS;
+  id: string;
+}
+const { shape, id } = Astro.props;
+const cloud = CLOUDS[shape];
+const { width, height, puffs } = cloud;
+const [first, last] = [puffs[0], puffs.at(-1)!];
+// Everything under the puffs' centres, so no gap shows between them
+const body = `M${first[0]} ${height}${puffs.map(([x, , up]) => `L${x} ${height - up}`).join('')}V${height}Z`;
+---
+
+<svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+  <mask id={id}>
+    <rect width={width} height={height} fill="#fff"></rect>
+    {cuts(cloud).map(({ y, h }) => <rect y={y.toFixed(2)} width={width} height={h.toFixed(2)} fill="#000" />)}
+  </mask>
+  <g mask={`url(#${id})`} fill="currentColor">
+    <path d={body}></path>
+    {puffs.map(([x, r, up]) => <circle cx={x} cy={height - up} r={r} />)}
+  </g>
+</svg>
