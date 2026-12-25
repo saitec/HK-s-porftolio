@@ -1,0 +1,43 @@
+{
+  "name": "shreyas-karanth",
+  "type": "module",
+  "version": "1.0.0",
+  "packageManager": "pnpm@9.15.0",
+  "description": "Shreyas H Karanth's personal site",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "format": "prettier --write .",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^3.1.0",
+    "@astrojs/react": "^4.4.2",
+    "@astrojs/sitemap": "^3.2.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "astro": "^4.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sharp": "0.33.5",
+    "simple-icons": "^16.37.0",
+    "tailwindcss": "^4.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "linkedom": "^0.18.15",
+    "playwright-core": "^1.63.0",
+    "prettier": "^3.3.0",
+    "prettier-plugin-astro": "^0.14.0",
+    "prettier-plugin-tailwindcss": "^0.6.0",
+    "turndown": "7.2.5",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

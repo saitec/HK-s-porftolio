@@ -1,0 +1,41 @@
+# build output
+dist/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.production
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Astro
+.astro/
+
+# Cloudflare Wrangler
+.wrangler/
+
+# Claude Code's local settings
+.claude/settings.local.json
+
+# Agent skills: installed for this machine, not part of the site
+.agents/
+.claude/skills/
+skills-lock.json
+
+# Scenes and recordings of my dp-site-video skill (videos/ is free for the site's own)
+video-output/

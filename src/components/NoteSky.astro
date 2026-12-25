@@ -1,0 +1,221 @@
+---
+/**
+ * The notes, as stars. In January 2020 Shreyas counted the notes he had taken since May 2016:
+ * 1,150. The sky has exactly that many stars, in order. Point at one and it says which note it
+ * is and about when. Click an empty bit of sky and a star of your own goes up (kept in this
+ * browser only).
+ *
+ * The stars are painted once on a canvas; the one pointed at and the visitor's own are elements
+ * over it, so nothing repaints as the pointer moves.
+ */
+import { NOTES } from '@/data/site';
+---
+
+<canvas class="note-sky" data-note-sky={NOTES} aria-hidden="true"></canvas>
+<div class="note-sky__own" data-note-own aria-hidden="true"></div>
+<div class="note-sky__pick" data-note-pick aria-hidden="true" hidden><i></i><span></span></div>
+
+<style>
+  .note-sky,
+  .note-sky__own {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .note-sky__pick {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .note-sky__pick[hidden] {
+    display: none;
+  }
+
+  .note-sky__pick i {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 12px 3px var(--sky-glint);
+  }
+
+  .note-sky__pick span {
+    position: absolute;
+    left: 13px;
+    top: -14px;
+    width: max-content;
+    font-family: var(--font-hand);
+    font-size: 23px;
+    line-height: 1;
+    color: var(--sky-glint);
+    text-shadow: 0 0 8px var(--sky), 0 0 8px var(--sky);
+    rotate: -2deg;
+  }
+
+  .note-sky__pick[data-flip] span {
+    left: auto;
+    right: 13px;
+  }
+
+  .note-sky__own :global(i) {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    margin: -3px;
+    border-radius: 50%;
+    background: var(--sky-glint);
+    box-shadow: 0 0 10px 2px var(--sky-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .note-sky__own :global(i.is-new) {
+      animation: note-star 700ms cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+  }
+
+  @keyframes note-star {
+    from { scale: 0; translate: 0 36px; }
+    55% { scale: 2.4; translate: 0 0; }
+  }
+</style>
+
+<script>
+  type Star = { x: number; y: number; n: number };
+  const KEY = 'own-stars';
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const FIRST = Date.UTC(2016, 4, 2);
+  const LAST = Date.UTC(2020, 0, 21);
+
+  function initNoteSky() {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-note-sky]');
+    const sky = canvas?.closest<HTMLElement>('[data-grain-sky]');
+    if (!canvas || !sky || canvas.dataset.bound) return;
+    canvas.dataset.bound = 'true';
+    const total = Number(canvas.dataset.noteSky);
+    const pick = sky.querySelector<HTMLElement>('[data-note-pick]')!;
+    const said = pick.querySelector('span')!;
+    const ownBox = sky.querySelector<HTMLElement>('[data-note-own]')!;
+    const count = sky.querySelector<HTMLElement>('[data-note-count]');
+
+    // The same sky on every visit. Bigger stars are rarer; every one is a note
+    let seed = 1150;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const field = Array.from({ length: total }, (_, i) => ({ x: rand(), y: rand() ** 1.15, r: 0.45 + rand() ** 4 * 1.25, o: 0.28 + rand() * 0.62, n: i + 1 }));
+
+    let own: { x: number; y: number }[] = [];
+    try {
+      own = (JSON.parse(localStorage.getItem(KEY) ?? '[]') as { x: number; y: number }[]).filter((s) => s && s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1).slice(0, 60);
+    } catch {}
+
+    let w = 0;
+    let h = 0;
+    const paint = () => {
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#fbeee0';
+      const small = w < 640 ? 0.8 : 1;
+      for (const s of field) {
+        ctx.globalAlpha = s.o;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r * small, 0, 7);
+        ctx.fill();
+      }
+    };
+    new ResizeObserver(paint).observe(canvas);
+
+    const place = (star: { x: number; y: number }, fresh = false) => {
+      const el = document.createElement('i');
+      el.style.left = `${star.x * 100}%`;
+      el.style.top = `${star.y * 100}%`;
+      if (fresh) el.className = 'is-new';
+      ownBox.append(el);
+    };
+    own.forEach((s) => place(s));
+
+    const tally = () => {
+      if (!count || !own.length) return;
+      count.textContent = `${total.toLocaleString('en')} stars, one for every note. Plus ${own.length} of yours.`;
+    };
+    tally();
+
+    const when = (n: number) => {
+      const date = new Date(FIRST + ((n - 1) / (total - 1)) * (LAST - FIRST));
+      return `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+    };
+    const words = (n: number) => {
+      if (n === 1) return 'note 1. May 2016. I kept forgetting things';
+      if (n === total) return `note ${total.toLocaleString('en')}. Then I wrote a post about it`;
+      if (n > total) return `note ${n.toLocaleString('en')}. This one's yours`;
+      return `note ${n.toLocaleString('en')}, ${when(n)} or so`;
+    };
+
+    // The words, the links, the clouds and the book are not sky
+    const isSky = (event: PointerEvent | MouseEvent) =>
+      !(event.target as Element).closest('.intro__head, .intro__text, .hero__top, .hero__sections, .grain-sky__bank, a, button, [popover]');
+
+    const nearest = (x: number, y: number): Star | null => {
+      let best: Star | null = null;
+      let far = 22 ** 2;
+      const look = (sx: number, sy: number, n: number, bonus = 0) => {
+        const d = (sx * w - x) ** 2 + (sy * h - y) ** 2 - bonus;
+        if (d < far) {
+          far = d;
+          best = { x: sx * w, y: sy * h, n };
+        }
+      };
+      for (const s of field) look(s.x, s.y, s.n);
+      own.forEach((s, i) => look(s.x, s.y, total + 1 + i, 90));
+      return best;
+    };
+    const show = (star: Star | null) => {
+      pick.hidden = !star;
+      if (!star) return;
+      pick.style.left = `${star.x}px`;
+      pick.style.top = `${star.y}px`;
+      pick.toggleAttribute('data-flip', star.x > w - 300);
+      said.textContent = words(star.n);
+    };
+
+    let frame = 0;
+    sky.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || (!event.clientX && !event.clientY)) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = canvas.getBoundingClientRect();
+        show(isSky(event) ? nearest(event.clientX - box.left, event.clientY - box.top) : null);
+      });
+    });
+    sky.addEventListener('pointerleave', () => show(null));
+
+    let hide = 0;
+    sky.addEventListener('click', (event) => {
+      if (!isSky(event) || own.length >= 60) return;
+      const box = canvas.getBoundingClientRect();
+      const star = { x: (event.clientX - box.left) / w, y: (event.clientY - box.top) / h };
+      own.push(star);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(own));
+      } catch {}
+      place(star, true);
+      tally();
+      cancelAnimationFrame(frame);
+      show({ x: star.x * w, y: star.y * h, n: total + own.length });
+      clearTimeout(hide);
+      hide = window.setTimeout(() => show(null), 2600);
+    });
+  }
+
+  initNoteSky();
+  document.addEventListener('astro:page-load', initNoteSky);
+</script>
