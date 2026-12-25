@@ -1,5 +1,5 @@
-/* One typeface, one accent, flat colour, hairlines. Every page is black; the only light thing
-   on it is the hardware. */
+/* One typeface, one accent, hairlines on black. The only light things are the hardware, which
+   looks like metal and plastic under a lamp, and what glows. */
 @font-face {
   font-family: 'Inter Tight';
   src: url('/fonts/inter-tight/inter-tight.woff2') format('woff2');
@@ -18,6 +18,13 @@
   --cap: #f3f3f0;
   --ink: #161615;
   --accent: #ff4d12;
+  --lamp: #5dffa2;
+  /* Metal and plastic: light from above, a bright edge, and grain. For parts too small for lib/solid.ts */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.7' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
+  --metal: var(--grain), linear-gradient(168deg, #f0f0ec, #cfd0cb 38%, #b9bab5 70%, #c8c9c4);
+  --key-top: radial-gradient(120% 130% at 50% 110%, #fdfcf7, #e9e7df 60%, #dcdad1);
+  --go-top: radial-gradient(120% 130% at 50% 110%, #ff7440, #ff4d12 55%, #ef3f05);
+  --key-edge: inset 0 1px 0 #fffc, inset 0 -1px 1px #0002, inset 1px 0 0 #fff6, inset -1px 0 0 #0001;
   --gutter: clamp(20px, 3.4vw, 48px);
   --snap: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
@@ -128,18 +135,18 @@ h3 {
   min-height: 44px;
   padding: 0 18px;
   border-radius: 6px;
-  background: var(--cap);
+  background: var(--key-top);
   color: var(--ink);
   font-size: 14px;
   font-weight: 450;
   text-decoration: none;
-  box-shadow: 0 4px 0 #8e8e89;
+  box-shadow: var(--key-edge), 0 4px 0 #8e8e89, 0 8px 10px #0004;
   transition: translate 90ms, box-shadow 90ms;
 }
 
 .key:active {
   translate: 0 3px;
-  box-shadow: 0 1px 0 #8e8e89;
+  box-shadow: var(--key-edge), 0 1px 0 #8e8e89, 0 2px 3px #0004;
 }
 
 @media (hover: hover) {

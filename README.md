@@ -1,6 +1,6 @@
 # Shreyas H Karanth
 
-![The homepage: his name in thin letters, and a flat grey device with an orange knob floating among striped white clouds, on black](docs/home.png)
+![The homepage: his name in thin letters, and a metal device with a glowing green screen and an orange knob, floating among sliced clouds with the sun behind it, on black](docs/home.png)
 
 A personal site for [Shreyas H Karanth](https://www.linkedin.com/in/shreyas-h-karanth/), a product manager in Bengaluru who used to be the engineer.
 
@@ -10,7 +10,7 @@ It talks as Shreyas, using things he has published. New words in his voice need 
 
 ## What's in it
 
-- **The device.** The orange knob is the wind. The grey one is the hour, and moves the sun. Double-click it to come back to now. Keys 1 to 8 work from your keyboard too. Sound is off until you switch it on
+- **The device.** The orange knob is the wind. The grey one is the hour, and moves the sun. Double-click it to come back to now. Keys 1 to 8 work from your keyboard too, and a small copy of them stays at the bottom while you read. Sound is off until you switch it on
 - **The manual.** Seven chapters under the device, a key for each
 - **[/thinking/](src/pages/thinking.astro).** Four of his ideas as toys you can press, then links to all seven essays
 - **[/colophon/](src/content/pages/colophon.mdx).** Who made what, and where every fact is from
@@ -45,8 +45,10 @@ It opens at http://localhost:4321.
 | The list of essays | `src/data/writing.ts` |
 | A toy | `src/components/thinking/` |
 | The colours | the top of `src/styles/global.css` |
-| The clouds | their shapes in `src/lib/clouds.ts`, where they float in `src/pages/index.astro` |
+| The clouds | their shapes in `src/lib/clouds.ts` (then run `scripts/render-clouds.mjs`), where they float in `src/pages/index.astro` |
 | What the device does | `src/lib/device.ts` |
+| How the device looks | `src/lib/solid.ts`, and `src/lib/studio.ts` for the light and materials |
+| The light at each hour | `src/lib/light.ts` |
 
 ## Putting it live
 
@@ -58,6 +60,6 @@ To undo a change, revert the commit and push.
 
 This started from [Diogo Palhais's site](https://github.com/diogopalhais/diogopalhais.github.io). He shared the code under MIT, and [his licence](LICENSE) is kept as it was. His words and pictures are not here.
 
-The look is new. It owes a lot to teenage engineering, who have nothing to do with it.
+The look is new. It owes a lot to teenage engineering, who have nothing to do with it. The device is drawn with three.js, and how to light it came from a guide inspired by [Fabian Albert's camera](https://demos.eleveight.studio/camera). None of his files are here.
 
 The facts come from [an interview with Nirant Kasliwal](https://nirantk.com/writing/shreyas/) and [Shreyas's essays](https://medium.com/@shreyaskaranth). The essays are his. The fonts have their own licences, next to them in `public/fonts/`.

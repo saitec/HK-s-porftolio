@@ -27,3 +27,6 @@ export function cuts({ height }: Cloud) {
     return { y: from + (height - from) * t, h: 0.8 + t * t * 7.5 };
   });
 }
+
+/** The modelled clouds (scripts/render-clouds.mjs): room left round each shape, in its own units, and how wide the pictures are */
+export const SPRITE = { pad: 12, pixels: { big: 1000, long: 1280, small: 380, tall: 640 } as Record<keyof typeof CLOUDS, number> };

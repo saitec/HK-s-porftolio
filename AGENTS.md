@@ -19,14 +19,21 @@ A static Astro site with React islands. See `README.md` for where things are.
 
 ## The look
 
-- Solid black pages, white hairlines, one typeface (thin and lowercase for headings), light grey hardware, one accent: `--accent`. No second colour, no gradients that fade, no blur, no glow. The colours are at the top of `src/styles/global.css`.
-- Things you press look like hardware: they sit on a flat shadow and go down onto it (`.key`).
-- No pictures. Clouds, device and figures are code.
+- Solid black pages, white hairlines, one typeface (thin and lowercase for headings). The page itself never gets a gradient.
+- The hardware looks real: grainy metal, plastic keys, light from above. `--metal`, `--key-top` and `--key-edge` in `src/styles/global.css` do it for small things, `src/lib/solid.ts` for the device.
+- Only lights glow: the sun, the moon, the green screens, the little lamps. Keep the glow small. `--accent` is orange and is for the one thing that matters.
+- Things you press go down when pressed (`.key`).
+- No photos. The device and drawings are code. The clouds and moon are too: `scripts/render-clouds.mjs` makes `public/sky/`, each picture holding light from the left, above and the right, and `src/lib/sky.ts` mixes them for the hour.
 
 ## Tricky parts
 
 - The speaker is 50 by 23, which is 1,150. That is the whole joke, so don't resize the grid.
 - A chapter needs an entry in `src/data/chapters.ts` (its key on the device) and its words in `Manual.astro`. There are eight keys.
+- The device is drawn twice. The real buttons are in `Device.astro` and work alone. `src/lib/solid.ts` measures them, draws a solid one underneath, and they turn see-through. Move a button and the solid one follows.
+- It rests: nothing is drawn when nothing moves. `check-site.mjs` fails if it never stops.
+- `three` is pinned. `src/lib/studio.ts` changes its shaders by matching their text, so a new version means looking hard at the device again.
+- Changed a cloud's shape? Run `scripts/render-clouds.mjs` again.
+- Without a graphics card, or here, you get the flat one. `scripts/graphics.mjs` shows how the scripts force the solid one.
 - Sound stays off until the visitor switches it on.
 - Toys load when they scroll into view (`client:visible`). A visitor can touch an input before that, so read its value on mount.
 

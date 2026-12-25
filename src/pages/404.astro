@@ -20,6 +20,12 @@ write((x, y) => dots.push([x, y]), '404', 0, 0);
   </div>
 </BaseLayout>
 
+<script>
+  import { lightAt } from '@/lib/light';
+  import { startSky } from '@/lib/sky';
+  startSky(lightAt(10.5));
+</script>
+
 <style>
   .lost {
     position: relative;

@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GRAPHICS, pretend, settled } from './graphics.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -26,11 +27,12 @@ const root = `http://localhost:${server.address().port}${base}`;
 
 const problems = [];
 const need = (ok, words) => ok || problems.push(words);
-const browser = await chromium.launch();
-async function visit(path, options, work) {
+const browser = await chromium.launch({ args: GRAPHICS });
+async function visit(path, { solid, ...options }, work) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   // The weather is somebody else's server: leave it out
   await context.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: {} }));
+  if (solid) await context.addInitScript(pretend);
   const page = await context.newPage();
   page.setDefaultTimeout(9000);
   page.on('pageerror', (error) => problems.push(`${path || 'home'}: the page threw "${error.message}"`));
@@ -39,12 +41,47 @@ async function visit(path, options, work) {
     await page.goto(root + path);
     await work(page);
   } catch (error) {
-    problems.push(`${path || 'home'}: ${error.message.split('\n')[0]}`);
+    const lines = error.message.split('\n').map((l) => l.trim());
+    problems.push(`${path || 'home'}: ${lines[0]} ${lines.filter((l) => /waiting for|intercepts|not /.test(l)).slice(0, 3).join('; ')}`);
   }
   await context.close();
 }
 
 const jobs = [
+  // The solid device, on a phone: it's drawn, its screen is cut out of the plate, and it rests
+  () =>
+    visit('', { solid: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 0.5 }, async (page) => {
+      // At noon: after dark the metal is as dim as the screen
+      await page.focus('[data-knob="hour"]');
+      for (const [key, times] of [['ArrowDown', 25], ['ArrowUp', 12]]) for (let i = 0; i < times; i++) await page.keyboard.press(key);
+      need(await settled(page), 'The solid device never stops drawing');
+      const glass = await page.locator('.device__screen').boundingBox();
+      const shot = await page.screenshot({ clip: { x: glass.x + glass.width / 2, y: glass.y + 5, width: 20, height: 4 } });
+      const light = await page.evaluate(async (data) => {
+        const image = await createImageBitmap(await (await fetch(data)).blob());
+        const ink = new OffscreenCanvas(20, 4).getContext('2d');
+        ink.drawImage(image, 0, 0, 20, 4);
+        const all = ink.getImageData(0, 0, 20, 4).data;
+        return all.reduce((sum, v, i) => sum + (i % 4 === 3 ? 0 : v), 0) / 240;
+      }, `data:image/png;base64,${shot.toString('base64')}`);
+      need(light < 90, `The solid device has metal where its screen should be (${Math.round(light)} bright)`);
+      const before = await page.evaluate(() => window.drawn);
+      await page.focus('[data-knob="wind"]');
+      await page.keyboard.press('End');
+      await page.waitForTimeout(1500);
+      need((await page.evaluate(() => window.drawn)) > before, 'Turning a knob does not move the solid one');
+    }),
+  // The clouds are modelled, and the little row of keys follows the reading
+  () =>
+    visit('', {}, async (page) => {
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-sky-shape]')].every((el) => el.hasAttribute('data-ready')));
+      need(!(await page.isVisible('[data-dock]')), 'The little keys are up while the device is on screen');
+      await page.evaluate(() => document.querySelector('#switch').scrollIntoView({ behavior: 'instant' }));
+      await page.waitForSelector('[data-dock] a[href$="#switch"][aria-current]');
+      await page.click('[data-dock] a[href$="#writing"]');
+      await page.waitForFunction(() => location.hash === '#writing');
+      await page.waitForSelector('[data-dock] a[href$="#writing"][aria-current]');
+    }),
   // Nothing scrolls sideways, from a small phone to a laptop, and every link here leads somewhere
   ...['', 'thinking/', 'colophon/'].flatMap((path) =>
     [360, 768, 1440].map((width) => () =>

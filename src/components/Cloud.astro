@@ -1,17 +1,21 @@
 ---
-/** One cloud (lib/clouds.ts), in the current colour */
-import { CLOUDS, cuts } from '@/lib/clouds';
+/** One cloud (lib/clouds.ts): flat to begin with, then modelled and lit on top (lib/sky.ts) */
+import { CLOUDS, SPRITE, cuts } from '@/lib/clouds';
 
 interface Props {
   shape: keyof typeof CLOUDS;
   id: string;
+  /** How bright: 1, or less for one further off */
+  tone?: number;
 }
-const { shape, id } = Astro.props;
+const { shape, id, tone = 1 } = Astro.props;
 const cloud = CLOUDS[shape];
 const { width, height, puffs } = cloud;
 const [first, last] = [puffs[0], puffs.at(-1)!];
 // Everything under the puffs' centres, so no gap shows between them
 const body = `M${first[0]} ${height}${puffs.map(([x, , up]) => `L${x} ${height - up}`).join('')}V${height}Z`;
+const pad = SPRITE.pad;
+const place = `left:${(-100 * pad) / width}%;top:${(-100 * pad) / height}%;width:${100 + (200 * pad) / width}%;height:${100 + (200 * pad) / height}%`;
 ---
 
 <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -24,3 +28,26 @@ const body = `M${first[0]} ${height}${puffs.map(([x, , up]) => `L${x} ${height -
     {puffs.map(([x, r, up]) => <circle cx={x} cy={height - up} r={r} />)}
   </g>
 </svg>
+<div class="lit" style={place} data-sky-shape={shape} data-tone={tone} data-from="/sky/"></div>
+
+<style>
+  .lit {
+    position: absolute;
+    opacity: 0;
+    transition: opacity 500ms;
+  }
+
+  .lit[data-ready] {
+    opacity: 1;
+  }
+
+  svg:has(+ .lit[data-ready]) {
+    visibility: hidden;
+    transition: visibility 0s 500ms;
+  }
+
+  .lit :global(canvas) {
+    width: 100%;
+    height: 100%;
+  }
+</style>

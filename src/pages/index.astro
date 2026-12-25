@@ -6,6 +6,7 @@
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Cloud from '@components/Cloud.astro';
 import Device from '@components/Device.astro';
+import Dock from '@components/Dock.astro';
 import Manual from '@components/Manual.astro';
 import { LINKS, PERSON } from '@/data/site';
 
@@ -20,6 +21,8 @@ const CLOUDS = [
   { shape: 'big', width: 330, up: 0, takes: 125, at: 0.55, front: true, tone: '#fff' },
   { shape: 'long', width: 640, up: 0, takes: 115, at: 0.87, front: true, tone: '#fff' },
 ] as const;
+// The same distances for the modelled clouds: 1 is close
+const TONES = { '#fff': 1, '#c4c4c0': 0.72, '#8b8b87': 0.46, '#5c5c59': 0.26 };
 
 // Who this site is about, for search engines and agents (JSON-LD): only what the page says
 const structuredData = {
@@ -46,12 +49,13 @@ const structuredData = {
 
   <div class="stage" data-stage data-sky="day">
     <div class="disc" aria-hidden="true">
-      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
+      <div class="disc__sun"></div>
+      <div class="disc__moon" data-sky-shape="moon" data-from="/sky/"></div>
     </div>
     {
       CLOUDS.map(({ shape, width, up, takes, at, front, tone }, i) => (
         <div class="cloud" data-cloud style={`--w:${width}px;--up:${up}%;--takes:${takes}s;--at:${at};z-index:${front ? 3 : 1};color:${tone}`}>
-          <Cloud shape={shape} id={`cloud-${i}`} />
+          <Cloud shape={shape} id={`cloud-${i}`} tone={TONES[tone]} />
         </div>
       ))
     }
@@ -59,11 +63,14 @@ const structuredData = {
   </div>
 
   <Manual />
+  <Dock />
   <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)} />
 </BaseLayout>
 
 <style>
   .intro {
+    position: relative;
+    z-index: 1;
     display: grid;
     gap: 28px 40px;
     padding: clamp(16px, 2.6vh, 40px) var(--gutter) 0;
@@ -90,7 +97,8 @@ const structuredData = {
     position: relative;
     margin-top: clamp(4px, 1.4vh, 20px);
     padding: 112px var(--gutter) 128px;
-    overflow: clip;
+    /* Sideways only: the sun's glow may spill up behind the words */
+    overflow-x: clip;
   }
 
   .disc {
@@ -102,13 +110,60 @@ const structuredData = {
     width: var(--r);
   }
 
-  /* The sun; at night, the moon */
-  .disc {
-    fill: var(--accent);
+  .disc::before {
+    content: '';
+    display: block;
+    padding-top: 100%;
   }
 
-  [data-sky='night'] .disc {
-    fill: #fff;
+  .disc > * {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    transition: opacity 400ms;
+  }
+
+  /* The sun gives off light: white-hot in the middle, and it spills into the black around it */
+  .disc__sun {
+    background: radial-gradient(circle, #fff3df, #ffd9a8 38%, #ff9a4e 72%, #ff6420 92%, #ff4d12);
+  }
+
+  .disc__sun::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -110%;
+    background: radial-gradient(closest-side, #ff6a2ae0 30%, #ff4d1270 38%, #ff4d1233 52%, #ff4d1212 72%, transparent);
+  }
+
+  .disc__moon {
+    box-shadow: 0 0 50px #a9c4ff33, 0 0 140px #7fa2ff2b;
+  }
+
+  .disc__moon :global(canvas) {
+    position: absolute;
+    inset: -1.4%;
+    width: 102.8%;
+    height: 102.8%;
+  }
+
+  [data-sky='day'] .disc__moon,
+  [data-sky='night'] .disc__sun {
+    opacity: 0;
+  }
+
+  /* The solid device (lib/solid.ts) */
+  .stage :global(.solid) {
+    position: absolute;
+    z-index: 2;
+    max-width: none;
+    opacity: 0;
+    transition: opacity 450ms;
+    pointer-events: none;
+  }
+
+  .stage :global(.solid[data-on]) {
+    opacity: 1;
   }
 
   .cloud {

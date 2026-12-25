@@ -2,7 +2,8 @@
 /**
  * The device: a speaker with a hole for every note Shreyas counted, a little screen, two knobs, a
  * switch, and a key for each chapter of the manual under it. scripts: lib/device.ts.
- * Without the script the keys are still plain links.
+ * Without the script the keys are still plain links. lib/solid.ts measures these parts and draws
+ * them as a solid thing underneath; then they go see-through ([data-solid]) and only do the work.
  */
 import { NOTES } from '@/data/site';
 import { CHAPTERS } from '@/data/chapters';
@@ -49,13 +50,13 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
       CHAPTERS.map(({ id, key, title }, i) => (
         <a href={`#${id}`} data-key={i} data-title={title}>
           <span class="cap" aria-hidden="true">{i + 1}</span>
-          <span>{key}</span>
+          <span class="key-name">{key}</span>
         </a>
       ))
     }
     <a href="/thinking/" data-key={CHAPTERS.length} data-title="things I think">
       <span class="cap cap--go" aria-hidden="true"><svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 .8v10.4L11 6Z" fill="currentColor" /></svg></span>
-      <span>toys</span>
+      <span class="key-name">toys</span>
     </a>
   </nav>
 </div>
@@ -71,11 +72,14 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
     width: 100%;
     max-width: 1120px;
     margin: 0 auto;
+    /* Lying back a little. solid.ts leans it and uses the same 2000px */
+    transform: perspective(2000px) rotateX(var(--rx, 13deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
     padding: var(--gap);
-    border-radius: 14px;
-    background: var(--shell);
+    border-radius: 20px;
+    background: var(--metal);
     color: var(--ink);
-    box-shadow: 0 10px 0 var(--shell-edge);
+    box-shadow: inset 0 1.5px 0 #ffffffb0, inset 0 -1.5px 0 #0000003d, 0 3px 0 #0c0c0c, 0 14px 0 #85867f;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -101,7 +105,8 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
   }
 
   .device__speaker circle {
-    fill: var(--accent);
+    fill: #ffb48f;
+    filter: drop-shadow(0 0 0.5px var(--accent)) drop-shadow(0 0 1.4px var(--accent));
   }
 
   .device__screen {
@@ -109,11 +114,30 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
     position: relative;
     min-height: 176px;
     border-radius: 6px;
-    background: #000;
+    background: radial-gradient(120% 140% at 50% 40%, #04150b, #010302 75%);
+    box-shadow: inset 0 2px 4px #000, 0 0 0 1px #0006, 0 1px 0 1px #fff9;
     overflow: hidden;
   }
 
+  /* The dots that aren't lit */
+  .device__screen::before {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    background: conic-gradient(at 2.5px 2.5px, transparent 75%, #35ff8d17 0) 0 0 / 3px 3px;
+  }
+
+  /* The glass over them */
+  .device__screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(112deg, #ffffff17, #ffffff08 34%, transparent 34.4%);
+    pointer-events: none;
+  }
+
   canvas {
+    filter: drop-shadow(0 0 1.5px #2dff88) drop-shadow(0 0 9px #14e070b0);
     position: absolute;
     inset: 14px;
     width: calc(100% - 28px);
@@ -149,7 +173,8 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
     width: 70px;
     height: 70px;
     border-radius: 50%;
-    background: var(--accent);
+    background: conic-gradient(from 20deg, #ff8a5c, #e63600 14%, #ff6a35 27%, #d93400 48%, #ff9266 62%, #dd3500 78%, #ff8a5c);
+    box-shadow: inset 0 0 0 2px #0002, 0 10px 14px #0006;
     rotate: var(--turn, 0deg);
     cursor: grab;
     touch-action: none;
@@ -160,7 +185,7 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
   }
 
   .knob__cap--hour {
-    background: #3a3a38;
+    background: conic-gradient(from 20deg, #7a7a77, #2b2b2a 14%, #595957 27%, #262625 48%, #7f7f7b 62%, #2a2a29 78%, #7a7a77);
   }
 
   .knob__cap::after {
@@ -191,8 +216,9 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
     width: 24px;
     height: 64px;
     margin-top: 16px;
-    border-radius: 4px;
-    background: #1d1d1b;
+    border-radius: 5px;
+    background: #0e0e0d;
+    box-shadow: inset 0 3px 5px #000, 0 1px 0 #fff9;
   }
 
   .switch__track::after {
@@ -235,15 +261,15 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
     height: 74px;
     padding: 11px 12px;
     border-radius: 6px;
-    background: var(--cap);
+    background: var(--key-top);
     font-size: 15px;
-    box-shadow: 0 5px 0 #a3a39e;
+    box-shadow: var(--key-edge), 0 5px 0 #96968f, 0 9px 10px #0005;
     transition: translate 80ms, box-shadow 80ms, background-color 80ms;
   }
 
   .cap--go {
-    background: var(--accent);
-    box-shadow: 0 5px 0 #a82c03;
+    background: var(--go-top);
+    box-shadow: var(--key-edge), 0 5px 0 #a82c03, 0 9px 10px #0005;
   }
 
   a:active .cap,
@@ -261,6 +287,69 @@ const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
     a:hover .cap:not(.cap--go) {
       background: #fff;
     }
+  }
+
+  /* ---------- Once the solid one is there ---------- */
+  .device[data-solid],
+  .device[data-solid] :is(.device__screen, .knob__cap, .switch__track, .cap, .cap--go) {
+    background: none;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .device[data-solid] .device__speaker path,
+  .device[data-solid] .knob__cap::after,
+  .device[data-solid] .switch__track::after {
+    display: none;
+  }
+
+  .device[data-solid] .device__screen::before,
+  .device[data-solid] .device__screen::after {
+    opacity: 0.6;
+  }
+
+  .device[data-solid] :is(.device__screen, .device__knobs, .knob, .device__keys, .device__keys a, .switch) {
+    transform-style: preserve-3d;
+  }
+
+  .device[data-solid] .device__screen {
+    overflow: visible;
+    transform: translateZ(-3px);
+  }
+
+  .device[data-solid] .knob__cap {
+    transform: translateZ(22px);
+    rotate: none;
+  }
+
+  .device[data-solid] .cap {
+    transform: translateZ(9px);
+    transition: transform 60ms;
+    translate: none;
+  }
+
+  .device[data-solid] :is(a:active, a[data-down]) .cap {
+    transform: translateZ(1.5px);
+  }
+
+  .device[data-solid] a:hover .cap:not(.cap--go) {
+    background: none;
+  }
+
+  /* After dark the lettering lights up */
+  .key-name,
+  .knob__label,
+  .cap {
+    transition: color 500ms, text-shadow 500ms;
+  }
+
+  :global([data-sky='night']) .device[data-solid] :is(.key-name, .knob__label, .cap:not(.cap--go)) {
+    color: #d8ffe6;
+    text-shadow: 0 0 6px #27ff8690;
+  }
+
+  :global([data-sky='night']) .device[data-solid] .knob__ticks {
+    stroke: #b9ffd4;
   }
 
   @media (max-width: 1023px) {

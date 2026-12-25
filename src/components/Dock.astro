@@ -1,0 +1,123 @@
+---
+/** The device's keys again, small, along the foot of the window once the device has scrolled away (lib/device.ts) */
+import { CHAPTERS } from '@/data/chapters';
+---
+
+<nav class="dock" aria-label="Jump to a chapter" data-dock>
+  {
+    CHAPTERS.map(({ id, title }, i) => (
+      <a href={`#${id}`} aria-label={title}>
+        {i + 1}
+        <i aria-hidden="true" />
+        <span aria-hidden="true">{title}</span>
+      </a>
+    ))
+  }
+  <a class="dock__go" href="/thinking/" aria-label="Toys"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 .8v10.4L11 6Z" fill="currentColor"></path></svg><span aria-hidden="true">Toys</span></a>
+</nav>
+
+<style>
+  .dock {
+    position: fixed;
+    z-index: 10;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 50%;
+    display: flex;
+    gap: 5px;
+    padding: 8px 8px 11px;
+    border-radius: 14px;
+    background: var(--metal);
+    box-shadow: inset 0 1px 0 #ffffffb0, inset 0 -1px 0 #0003, 0 2px 0 #0c0c0c, 0 5px 0 #7c7d77, 0 18px 40px #000c;
+    translate: -50% calc(100% + 40px);
+    visibility: hidden;
+    transition: translate 240ms var(--snap), visibility 0s 240ms;
+  }
+
+  .dock[data-out] {
+    translate: -50% 0;
+    visibility: visible;
+    transition: translate 320ms var(--snap), visibility 0s;
+  }
+
+  a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(34px, 9.6vw, 44px);
+    height: 40px;
+    border-radius: 6px;
+    background: var(--key-top);
+    color: var(--ink);
+    font-size: 14px;
+    text-decoration: none;
+    box-shadow: var(--key-edge), 0 3px 0 #96968f;
+    transition: translate 80ms, box-shadow 80ms;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 44px tall to a finger */
+  a::before {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+  }
+
+  a:active {
+    translate: 0 2px;
+    box-shadow: var(--key-edge), 0 1px 0 #96968f;
+  }
+
+  .dock__go {
+    background: var(--go-top);
+    box-shadow: var(--key-edge), 0 3px 0 #a82c03;
+  }
+
+  /* A lamp for the chapter being read */
+  i {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #0a1a11;
+    transition: background-color 160ms, box-shadow 160ms;
+  }
+
+  [aria-current] i {
+    background: #5dffa2;
+    box-shadow: 0 0 3px #27ff86, 0 0 9px #27ff86;
+  }
+
+  a > span {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    a:hover {
+      color: var(--ink);
+    }
+
+    a:is(:hover, :focus-visible) > span {
+      position: absolute;
+      bottom: calc(100% + 16px);
+      display: block;
+      padding: 5px 9px;
+      border-radius: 5px;
+      background: #000;
+      color: #a6ffc9;
+      font-size: 13px;
+      white-space: nowrap;
+      text-transform: lowercase;
+      box-shadow: 0 0 0 1px #1f3a2b;
+      pointer-events: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock,
+    .dock[data-out] {
+      transition: none;
+    }
+  }
+</style>

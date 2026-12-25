@@ -21,10 +21,12 @@
     "@types/react-dom": "^19.2.3",
     "astro": "^4.16.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@types/three": "0.180.0",
     "linkedom": "^0.18.15",
     "prettier": "^3.3.0",
     "prettier-plugin-astro": "^0.14.0",
