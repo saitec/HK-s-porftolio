@@ -175,7 +175,7 @@ const jobs = [
       await page.mouse.down();
       await page.mouse.move(knob.x + 35, knob.y - 300, { steps: 4 });
       await page.mouse.up();
-      need((await page.getAttribute('[data-knob="wind"]', 'aria-valuenow')) === '10', 'The wind knob does not turn');
+      need(await comes(async () => (await page.getAttribute('[data-knob="wind"]', 'aria-valuenow')) === '10'), 'The wind knob does not turn');
       need((await page.$eval('[data-cloud]', (c) => c.getAnimations()[0].playbackRate)) > 3, 'Full wind moves no cloud');
       await page.click('[data-sound]');
       need((await page.getAttribute('[data-sound]', 'aria-checked')) === 'true', 'The sound switch does not switch');
@@ -229,11 +229,13 @@ const jobs = [
       // More than it ever turns by itself
       need(await comes(async () => (await value('[data-rays]', '--turn')) > was + 110, 6000), 'A tap does not spin the sun');
       need(Math.abs(await value('[data-moon-gear="1"]', '--turn')) > 60, 'The gears in the moon do not turn with it');
-      const before = Number(await page.getAttribute('[data-knob="hour"]', 'aria-valuenow'));
+      const hour = async () => Number(await page.getAttribute('[data-knob="hour"]', 'aria-valuenow'));
+      const before = await hour();
       await page.mouse.down();
       await page.mouse.move(sun.x + 260, sun.y, { steps: 6 });
+      const moved = await comes(async () => (await hour()) > before + 1.5);
+      need(moved, `Dragging the sun does not move the hour: it was ${before} and is ${await hour()}`);
       await page.mouse.up();
-      need(Number(await page.getAttribute('[data-knob="hour"]', 'aria-valuenow')) > before + 1.5, 'Dragging the sun does not move the hour');
     }),
   // The manual's figures: the auto rickshaw drives, the two users push apart, the dial counts to eight
   ...[1440, 390].map((width) => () =>
@@ -268,7 +270,7 @@ const jobs = [
       need(await page.$eval('[data-years] li:last-child', (row) => row.classList.contains('on')), 'The dial does not say what year eight is for');
       const face = await page.locator('[data-dial]').boundingBox();
       await page.mouse.click(face.x + face.width * 0.85, face.y + face.height / 2);
-      need((await page.getAttribute('[data-dial]', 'aria-valuenow')) === '2', 'Pressing the dial at two does not set it to two');
+      need(await comes(async () => (await page.getAttribute('[data-dial]', 'aria-valuenow')) === '2'), 'Pressing the dial at two does not set it to two');
       await page.focus('[data-ruler]');
       await page.keyboard.press('End');
       need((await page.inputValue('[data-ruler]')) === '100', 'The fader on the ruler does not slide');
