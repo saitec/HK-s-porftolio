@@ -196,7 +196,7 @@ def pill(col):
     return build
 def well():
     cutout(Polygon(rrect(120, 60, 16)).difference(Polygon(rrect(108, 48, 10))), 12, white(), (0, 0), 0, 2); loft('glass', rrect(110, 50, 10), [(0, 0), (0, 4)], screen_glass())
-for c in ('clear', 'aqua', 'orange', 'purple', 'pink', 'lime'): bake(f'case-{c}', 240, 240, case(c))
+for c in ('aqua', 'orange', 'purple', 'lime'): bake(f'case-{c}', 240, 240, case(c))
 for c in ('clear', 'aqua', 'orange', 'purple', 'pink', 'lime', 'yellow', 'red'): bake(f'pill-{c}', 120, 60, pill(c), 34)
 bake('well', 120, 60, well, 34)
 bake('bar', 160, 80, lambda: loft('bar', rrect(160, 80, 24), tray(.5, 4, 26), plastic('clear', .5)))
