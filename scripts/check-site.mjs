@@ -263,10 +263,11 @@ const jobs = [
       const [user, buyer] = [page.locator('[data-puck]').nth(0), page.locator('[data-puck]').nth(1)];
       const [a, b] = [await user.boundingBox(), await buyer.boundingBox()];
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-      const coil = await read('[data-spring]', '--sl');
+      const coil = () => page.$eval('[data-spring]', (el) => el.clientWidth);
+      const loose = await coil();
       await page.mouse.down();
       await page.mouse.move(b.x, a.y + a.height / 2, { steps: 8 });
-      need(await comes(async () => (await read('[data-spring]', '--sl')) < coil * 0.7), 'The spring next to the user does not squash');
+      need(await comes(async () => (await coil()) < loose * 0.7), 'The spring next to the user does not squash');
       need(await comes(async () => (await buyer.boundingBox()).x > b.x + 5), 'The buyer does not back away from the user');
       await page.mouse.up();
       await see('[data-dial]');
@@ -281,7 +282,7 @@ const jobs = [
       await page.keyboard.press('End');
       need((await page.inputValue('[data-ruler]')) === '100', 'The fader on the ruler does not slide');
       need(await comes(async () => (await read('[data-ruler-fader]', '--at')) > 0.98), 'The plastic fader does not follow the real one');
-      need((await read('[data-ruler-spring]', '--long')) > (await page.$eval('[data-ruler]', (el) => el.clientWidth)) / 90, 'The spring on the ruler does not stretch');
+      need(await page.$eval('[data-ruler-spring]', (el) => el.clientWidth > document.querySelector('[data-ruler]').clientWidth * 0.75), 'The spring on the ruler does not stretch');
     })
   ),
   // Every key opens its chapter, by mouse and by number
@@ -316,23 +317,26 @@ const jobs = [
       // And it does it by itself, to be found
       const fifth = () => page.$eval('[data-mech="4"]', (el) => Math.abs(parseFloat(el.style.getPropertyValue('--go'))));
       need(await comes(async () => (await fifth()) > 0.4), 'The keys never play by themselves');
-      // Taking hold of one while it plays: it's yours, and it stays down
-      await page.hover('[data-key="2"]');
+      // Taking hold of one while it plays: it's yours, and it stays down. The mouse is on it already
       await page.waitForFunction(() => parseFloat(document.querySelector('[data-mech="2"]').style.getPropertyValue('--go')) > 0.2, null, { polling: 'raf' });
       await page.mouse.down();
-      await page.waitForTimeout(900);
+      await comes(async () => (await read('--go')) > 0.9);
+      await page.waitForTimeout(600);
       need((await read('--go')) > 0.6, 'A key that was playing by itself lets go while it is held');
       await page.mouse.up();
     }),
   // The toys do what they say
   () =>
     visit('thinking/', {}, async (page) => {
+      let kicked = false;
       for (const desk of ['Engineering', 'Sales', 'Marketing', 'You, the PM']) {
         await page.locator('.whose__desk', { hasText: desk }).scrollIntoViewIfNeeded();
         await page.waitForTimeout(450);
         await page.click(`.whose__desk:has-text("${desk}")`);
+        if (desk === 'Engineering') kicked = await comes(() => page.$eval('.whose__desk [data-mech]', (el) => parseFloat(el.style.getPropertyValue('--spin')) > 100));
         await page.waitForTimeout(1900);
       }
+      need(kicked, 'Whose problem: the machine on a desk does not move when it is given a problem');
       need(await page.isVisible('text=4 out of 4.'), 'Whose problem: four problems do not end the game');
       await page.locator('.two__slide input').scrollIntoViewIfNeeded();
       await page.waitForTimeout(400);
@@ -344,10 +348,15 @@ const jobs = [
       await page.fill('.eight__ask input', 'chess');
       await page.click('text=Yes, all eight');
       need((await page.textContent('.eight .toy__say')).includes('basics of chess'), 'Eight years: a yes gets no answer');
+      const ball = () => page.$eval('.eight__track', (el) => parseFloat(el.querySelector('b').style.getPropertyValue('--x')) / el.clientWidth);
+      need(await comes(async () => (await ball()) > 0.9), 'Eight years: the ball does not roll to the end on a yes');
+      await page.click('text=Oh. No');
+      need(await comes(async () => (await ball()) < 0.25), 'Eight years: the ball does not come home on a no');
       await page.click('text=Run another ten days');
       // The old answer goes when a run starts, so this is the new one
       await page.waitForTimeout(400);
       need(await comes(async () => (await page.textContent('.ten .toy__say')).includes('Same deadline')), 'Ten days: the run never ends');
+      need((await page.$$eval('.ten__gears', (all) => all.map((el) => el.style.getPropertyValue('--turn')).join())) === '720,720', 'Ten days: the gears do not end where the lines do');
     }),
   // The same toys for people who asked for less motion
   () =>
@@ -364,6 +373,44 @@ const jobs = [
       const beads = await page.locator('[data-beads]').boundingBox();
       await page.mouse.move(beads.x + beads.width / 2, beads.y + beads.height / 2, { steps: 3 });
       need(await comes(() => page.$$eval('.bead', (all) => all.some((bead) => Math.abs(parseFloat(bead.style.getPropertyValue('--dx'))) > 5))), 'The beads of the 404 do not move out of the way');
+    }),
+  // A link straight to a chapter, on a phone: the row of keys is there though the device was never seen
+  () =>
+    visit('#questions', { viewport: { width: 390, height: 844 }, hasTouch: true }, async (page) => {
+      need(await comes(async () => (await page.locator('[data-dock][data-out]').count()) === 1), 'The row of keys does not come out when a link jumps past the device');
+      // The job switch: the key slides and its springs trade places
+      await page.locator('[data-flip]').scrollIntoViewIfNeeded();
+      await page.locator('[data-flip] label').first().click();
+      need(await comes(() => page.$eval('[data-flip]', (el) => parseFloat(el.style.getPropertyValue('--flip')) < 0.02)), 'The job switch does not slide');
+      const wide = () => page.$$eval('[data-flip-spring]', (all) => all.map((el) => el.clientWidth));
+      const [short, long] = await wide();
+      need(long > short * 4, 'The springs of the job switch do not follow the key');
+    }),
+  // Dragged with a mouse, on a screen with one and a half dots to a pixel (Windows at 150%)
+  () =>
+    visit('', { deviceScaleFactor: 1.5 }, async (page) => {
+      const flip = page.locator('[data-flip]');
+      await flip.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
+      await page.waitForTimeout(600);
+      const box = await flip.boundingBox();
+      const on = await page.$eval('[data-flip]', (el) => [...el.querySelectorAll('input')].findIndex((input) => input.checked));
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * (on ? 0.75 : 0.25), y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * (on ? 0.3 : 0.7), y, { steps: 6 });
+      await page.mouse.up();
+      need(await comes(() => page.$eval('[data-flip]', (el, on) => el.querySelectorAll('input')[1 - on].checked && Math.abs(parseFloat(el.style.getPropertyValue('--flip')) - (1 - on)) < 0.02, on)), 'The job switch cannot be dragged');
+      need(await comes(() => page.$eval('[data-flip-key]', (el) => /(blob|data):/.test(el.style.borderImage))), 'On a 1.5x screen the keys are still in nine pieces, with hairlines between them');
+    }),
+  // On a sharp screen the ones that move are joined too
+  () =>
+    visit('', { deviceScaleFactor: 2 }, async (page) => {
+      need(await comes(() => page.$$eval('.dock a', (all) => all.length === 8 && all.every((el) => /(blob|data):/.test(el.style.borderImage)))), 'The keys at the foot of the page show thin lines when they move');
+      // Zoomed to 200%: twice the dots, half the width
+      const dots = () => page.$eval('.dock a', async (el) => { const image = new Image(); image.src = el.style.borderImage.match(/url\("(.+?)"/)[1]; await image.decode(); return image.naturalWidth / (el.offsetWidth + 34); });
+      const zoom = await page.context().newCDPSession(page);
+      await zoom.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 450, deviceScaleFactor: 4, mobile: false });
+      need(await comes(async () => (await dots()) > 3.9), 'The keys go soft when the page is zoomed in');
     }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));

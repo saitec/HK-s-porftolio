@@ -32,6 +32,7 @@ A static Astro site with React islands. See `README.md` for where things are.
 
 - The speaker is 50 by 23, which is 1,150. That is the whole joke, so don't resize the grid.
 - A chapter needs an entry in `src/data/chapters.ts` (its key on the device) and its words in `Manual.astro`. There are eight keys.
+- The auto has two pictures, `auto` (side) and `front`. When it turns, `figures.ts` narrows one and widens the other: `--face` is the cosine of the turn, `--near` the sine.
 - `src/lib/cursors/` is somebody else's code (ozzyx.xyz). Keep its motion, timing, sizes and colours as they are. Only `page.ts` and `drive.ts` are ours, and the `uDark` part of `shaders.ts`.
 - One machine draws all the cursors. At the top of the page it draws six. Further down it draws the chapter's one and copies it over.
 - `src/data/toys.json` places the device's buttons on the page and in the 3D model. Change it and bake the device again, or they won't match.
@@ -40,7 +41,10 @@ A static Astro site with React islands. See `README.md` for where things are.
 - White plastic is baked a little under white on purpose. Any lighter and it melts into the light page.
 - A baked picture has 44px of room round it for its shadow (the device has 60, the buttons 34, the fader 20, turning parts 6). `.sprite` and `border-image` take that off again.
 - Each baked picture has real transparency, worked out from one render on white and one on black. So the same file is right in both looks.
-- Buttons and cases stretch with `border-image`. Give them whole-pixel sizes or thin joins show.
+- Buttons and cases stretch with `border-image`: slices `136 112 112 136`, more at the top and left because the shadow falls the other way. On a 1.25x or 1.5x screen the nine pieces show thin joins, so `src/lib/seams.ts` puts them together there. One that moves or shrinks shows them on every screen: give it `data-whole`.
+- A bar that fills is one long bar pushed into a slot (`.two__bars` in `thinking.css`). Never change its width on a spring: the ends would come apart.
+- A spring you can pull is drawn, not baked: `coil` in `src/lib/coil.ts` opens its turns and keeps its wire. Never scale a picture of a spring.
+- What turns is baked with `shadow=False` and gets a still shadow under it (`knob-shade`, `wheel-shade`). Otherwise the shadow turns too.
 - The sun is out while the page is light and the moon while it's dark, so at night in Bengaluru a new visitor still sees the sun. The hour knob changes the look when it crosses six. That is not remembered. The sun at the top is.
 - Sound stays off until the visitor switches it on.
 - Toys load when they scroll into view (`client:visible`). A visitor can touch an input before that, so read its value on mount.

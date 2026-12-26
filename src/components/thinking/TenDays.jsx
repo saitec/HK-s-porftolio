@@ -12,6 +12,7 @@ const STEADY = Array.from({ length: 11 }, (_, i) => i / 10);
 const MS = 420;
 /** The bead's picture, with its shadow: the bead is 20 of it */
 const BEAD = 46;
+const SCREW = 25;
 
 function burst(rand = Math.random) {
   // Quiet days and wild ones, scaled so day ten is always done
@@ -50,6 +51,37 @@ function remark(values, t) {
   return `Day ${day + 1}. Consistent did 10%. Again.`;
 }
 
+/** Two gears that mesh. The big one goes round twice in ten days */
+function Gears({ done, name, children }) {
+  const turn = done * 720;
+  return (
+    <span>
+      <span className="ten__gears" data-gears={name} style={{ '--turn': turn.toFixed(0) }}>
+        <img src={`/toys/gear-${name === 'intense' ? 'orange' : 'white'}.webp`} alt="" style={{ rotate: `${turn.toFixed(1)}deg` }} />
+        <img src="/toys/gear-steel.webp" alt="" style={{ rotate: `${(turn * -1.538 + 13.8).toFixed(1)}deg` }} />
+      </span>
+      {children}
+    </span>
+  );
+}
+
+/** Steel rods, screwed together at the end of every day */
+function Rod({ values, t, under, ...rest }) {
+  const path = pathTo(values, t);
+  return (
+    <>
+      <path d={path} className="ten__line" {...rest} />
+      <path d={path} className="ten__body" data-soft="" {...rest} />
+      <path d={path} className="ten__body" {...rest} />
+      <path d={path} className="ten__shine" />
+      {/* Where two rods meet, one screw holds both */}
+      {values.slice(0, Math.floor(t) + 1).map((value, i) => under && Math.abs(under[i] - value) < 0.06 ? null : (
+        <image key={i} href="/toys/screw.webp" x={X(i) - SCREW / 2} y={Y(value) - SCREW / 2} width={SCREW} height={SCREW} />
+      ))}
+    </>
+  );
+}
+
 export default function TenDays() {
   const [values, setValues] = useState(first);
   const [t, setT] = useState(10);
@@ -72,6 +104,11 @@ export default function TenDays() {
   return (
     <div className="toy ten">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Work done over ten days. One line climbs evenly, the other in jumps. Both finish on day ten.">
+        <pattern id="ten-holes" x={X(0) - 13.5} y={Y(1) - 11.5} width="27" height="23" patternUnits="userSpaceOnUse">
+          <circle cx="13.9" cy="12.1" r="3" className="ten__hole" />
+          <circle cx="13.5" cy="11.5" r="2.8" className="ten__hole" />
+        </pattern>
+        <rect x={X(0) + 13.5} y={Y(1) - 11.5} width="540" height="230" fill="url(#ten-holes)" />
         <path d={`M34 18V${H - 34}H${W - 14}`} className="ten__axis" />
         {STEADY.slice(1).map((_, i) => (
           <text key={i} x={X(i + 1)} y={H - 10} className="ten__day">
@@ -81,17 +118,15 @@ export default function TenDays() {
         <text x={-Y(1)} y="22" transform="rotate(-90)" className="ten__day" textAnchor="end">
           done
         </text>
-        <path d={pathTo(STEADY, t)} className="ten__line" data-steady="" />
-        <path d={pathTo(STEADY, t)} className="ten__shine" />
-        <path d={pathTo(values, t)} className="ten__line" />
-        <path d={pathTo(values, t)} className="ten__shine" />
-        <image href="/toys/dot-clear.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
+        <Rod values={STEADY} under={values} t={t} data-steady="" />
+        <Rod values={values} t={t} />
+        <image href="/toys/dot-white.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
         <image href="/toys/dot.webp" x={X(t) - BEAD / 2} y={Y(valueAt(values, t)) - BEAD / 2} width={BEAD} height={BEAD} />
       </svg>
-      <p className="ten__key" aria-hidden="true">
-        <span data-steady="">consistent</span>
-        <span>intense</span>
-      </p>
+      <div className="ten__key" aria-hidden="true">
+        <Gears name="consistent" done={valueAt(STEADY, t)}>consistent</Gears>
+        <Gears name="intense" done={valueAt(values, t)}>intense</Gears>
+      </div>
       <p className="toy__say">{remark(values, t)}</p>
       <button type="button" className="key" onClick={run}>
         {running ? 'Start over' : 'Run another ten days'}

@@ -43,14 +43,22 @@ export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
     const y = new Drive(0, 150, 13, (at) => body.style.setProperty('--dy', `${at.toFixed(2)}px`), still);
 
     let last = 0;
+    /** How far it is above the device, which it doesn't sink into */
+    let above = 0;
     drag(body, {
-      start: () => (last = 0),
+      start() {
+        last = 0;
+        const top = document.querySelector('[data-device]')?.getBoundingClientRect().top ?? 1e4;
+        above = Math.max(0, top - body.getBoundingClientRect().bottom + y.spring.x);
+      },
       move(dx, dy) {
         // The further it's pulled the less it gives
         const give = 1 / (1 + Math.hypot(dx, dy) / 340);
         x.to(dx * give);
-        y.to(dy * give);
-        tilt.to(Math.max(-9, Math.min(9, (dx - last) * 0.9)));
+        const leans = Math.max(-5, Math.min(5, (dx - last) * 0.9));
+        // Tilted, one corner hangs lower
+        y.to(Math.min(dy * give, above - (Math.abs(leans) / 57) * (body.clientWidth / 2)));
+        tilt.to(leans);
         turn((dx - last) * 2.2);
         if (Math.abs(dy) > 4) bounce(dy > 0 ? -0.35 : 0.35);
         last = dx;

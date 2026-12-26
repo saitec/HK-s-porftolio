@@ -25,7 +25,7 @@
 
 A personal site for [Shreyas H Karanth](https://www.linkedin.com/in/shreyas-h-karanth/), a product manager in Bengaluru who used to be the engineer.
 
-He once counted his work notes and got to 1,150. So the device on the homepage has a speaker with 1,150 holes. Point at one and the screen tells you which note it is.
+He once counted his work notes and got to 1,150. So the device on the homepage has a speaker with 1,150 holes and two cones behind them. Point at one and the screen tells you which note it is.
 
 It talks as Shreyas, using things he has published. New words in his voice need his yes.
 
@@ -37,7 +37,7 @@ It talks as Shreyas, using things he has published. New words in his voice need 
 
 ![The device: the orange knob turns the wind up, the grey one turns the day into night, and the whole page goes dark with it](docs/gifs/device.gif)
 
-**The device.** The orange knob is the wind. The grey one is the hour. Turn it past six and the lights go out. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them stays at the bottom while you read. Sound is off until you switch it on.
+**The device.** The orange knob is the wind. The grey one is the hour. Turn it past six and the lights go out. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them, machines and all, stays at the bottom while you read. Sound is off until you switch it on.
 
 ![The eight keys pressed one by one: a red button squeezes a spring, a collar slides on its rod, a hub turns, a lever swings, a balance wheel rocks, a plus spins, two gears turn](docs/gifs/keys.gif)
 
@@ -59,11 +59,15 @@ It talks as Shreyas, using things he has published. New words in his voice need 
    ======================================
 ```
 
-**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down. The two users have springs between them. The dial has gears behind its hand.
+**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down. The two users have springs between them. The dial has a gear that rolls round, always across from the hand.
 
 | Eight years, by hand | User is not equal to buyer |
 |---|---|
 | <img src="docs/gifs/eight-years.gif" width="380" alt="Dragging the hand of a pink dial from one to eight. The list under it lights up: learn the basics, do what was expected, something new"> | <img src="docs/gifs/not-equal.gif" width="480" alt="A clear disc marked user is pushed at a blue one marked buyer, which backs away"> |
+
+| Engineer to product, on springs | Eight years of anything |
+|---|---|
+| <img src="docs/gifs/switch.gif" width="430" alt="An orange key is dragged from product to engineer. The spring on one side opens and the other squashes"> | <img src="docs/gifs/ball.gif" width="430" alt="Say yes and a spring shoots a steel ball down eight years. Say no and it rolls home"> |
 
 **[Things I think](src/pages/thinking.astro).** Four of his ideas as toys, then links to all seven essays.
 
@@ -95,7 +99,7 @@ There are many more in [the tour](docs/tour.md): every page, laptop and phone, l
   '---------'     '-------------'             '------------'      '--------------'
 ```
 
-Nothing is drawn by hand. Each thing is modelled in code and ray traced once. What turns or bounces is a picture of its own, and moves on the same springs as the cursors.
+Each thing is modelled in code and ray traced once. The auto has a front too, for when it turns round. Only the springs you can pull are drawn live, so the wire never gets fatter. What moves is a picture of its own, on the same springs as the cursors.
 
 ## Run it
 
@@ -139,6 +143,7 @@ docs/              the pictures in this file, and the tour
 | Where the clouds float | `src/components/Sky.astro` |
 | How a cloud or the sun reacts | `src/lib/sky.ts` |
 | What the auto rickshaw, the dial and the two discs do | `src/lib/figures.ts` |
+| A spring that stretches | `src/lib/coil.ts` |
 | How the clouds, the device, the buttons or the sun look | `scripts/oven/bake.py`, then run it (it says how at the top) |
 | Where things sit on the device | `src/data/toys.json`, then bake the device again |
 | What the device does | `src/lib/device.ts` |
@@ -148,7 +153,7 @@ docs/              the pictures in this file, and the tour
 
 In the repository: **Settings, Pages, Source: GitHub Actions**. After that, every push to the main branch is checked and published. It works out its own address, so a project page (`name.github.io/repo/`) and a custom domain both work.
 
-The order is: check the types, build, open every page in a real browser and press everything, then publish. If anything fails, nothing is published and the old site stays up. At the end it opens the live address and makes sure it answers. It takes a few minutes, and you can watch it in the **Actions** tab.
+The order is: check the types, build, open every page in a real browser and press everything, then publish. If anything fails, nothing is published and the old site stays up. At the end it opens the live address and makes sure it answers. Watch it in the **Actions** tab.
 
 **To undo a change,** open the commit on GitHub, press **Revert**, and merge it. Or from your computer:
 
@@ -172,7 +177,7 @@ pnpm build
 NODE_PATH=$(npm root -g) node scripts/check-site.mjs
 ```
 
-They act like a visitor. They fail, in one plain sentence, if:
+They act like a visitor, and fail in one plain sentence if:
 
 - a page has an error, a missing file or a dead link
 - anything scrolls sideways, on a small phone, a tablet or a laptop
@@ -196,27 +201,26 @@ In another terminal, the icons, the share picture and the stills:
 NODE_PATH=$(npm root -g) node scripts/render-icons.mjs http://localhost:4400/
 ```
 
-Then the GIFs and the tour, which also need ffmpeg:
+Then the GIFs and the tour (needs ffmpeg):
 
 ```bash
 NODE_PATH=$(npm root -g) node scripts/render-tour.mjs http://localhost:4400/
 ```
 
-Look at every one before you push it.
+Look at every one.
 
 ## For people, and for agents
 
 **People** start with [CONTRIBUTING.md](CONTRIBUTING.md). You can fix a word in the browser without installing anything.
 
-**Agents** start with [AGENTS.md](AGENTS.md). It's under a page and has the commands, the rules, and the parts that bite. `CLAUDE.md` points at the same file, so there's one set of rules.
+**Agents** start with [AGENTS.md](AGENTS.md).
 
 The rule both share: this is a real person's site. If Shreyas didn't say it, it doesn't go in.
 
 ## Keep in mind
 
 - **The site is public, and so is this repository.** Don't put anything private in it, not even in a draft
-- **The cursors belong to somebody else.** See below before you reuse them
-- **The plastic is baked.** The device, clouds, keys and cases are pictures from a 3D model. Changing their shape means running the oven, which takes about an hour on a small computer. Changing words, links or colours of the page doesn't
+- **The plastic is baked.** The device, clouds, keys and cases are pictures from a 3D model. Changing their shape means running the oven, which takes a couple of hours on a small computer. Changing words, links or colours of the page doesn't
 - **The temperature is real.** The device asks [Open-Meteo](https://open-meteo.com) for the weather in Bengaluru. If it doesn't answer, the site is fine without it
 - **No trackers and no cookies.** The only thing it remembers is light or dark, in the visitor's own browser
 
@@ -224,7 +228,7 @@ The rule both share: this is a real person's site. If Shreyas didn't say it, it 
 
 1. Open the site on your phone and press things
 2. Look at the **Actions** tab. The last run should be green
-3. Has Shreyas written something new, or changed jobs? Ask him, then change `src/data/`
+3. Has Shreyas written something new? Ask him, then change `src/data/`
 
 ## Not perfect yet
 

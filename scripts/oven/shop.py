@@ -12,6 +12,7 @@ COL = {  # what is left of the light after a thick wall of it (linear)
     # read off the walls of the six cursors
     'aqua': (0.001, 0.25, 0.36), 'clear': (0.56, 0.565, 0.575), 'orange': (0.86, 0.23, 0.001), 'purple': (0.13, 0.014, 0.42),
     'lime': (0.22, 0.46, 0.002), 'pink': (0.56, 0.014, 0.075), 'smoke': (0.30, 0.32, 0.36), 'red': (0.90, 0.03, 0.02), 'yellow': (0.98, 0.64, 0.012),
+    'sky': (0.40, 0.52, 0.66),
 }
 
 def reset(w, h, samples=32, scale=2.0):

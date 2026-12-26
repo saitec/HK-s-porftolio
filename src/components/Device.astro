@@ -52,12 +52,14 @@ const LIGHT = ['orange', 'lime', 'yellow'];
   {
     KNOBS.map(({ id, min, max, now, wheel }, i) => (
       <>
+        <div class="part" style={at(round(wide.wheels[i], 33), round(tall.wheels[i], 33 * SMALL))} aria-hidden="true"><img class="sprite" src="/toys/wheel-shade.webp" alt="" style={`--m:${margin / 66}`} /></div>
         <div class="part wheel" style={at(round(wide.wheels[i], 33), round(tall.wheels[i], 33 * SMALL))} data-wheel={id} aria-hidden="true">
-          <img class="sprite" src={`/toys/${wheel}.webp`} alt="" style={`--m:${margin / 66}`} />
+          <img class="sprite" src={`/toys/${wheel}.webp`} alt="" style={`--m:${6 / 66}`} />
         </div>
         <div class="part knob" style={at(round(wide.knobs[i], 50), round(tall.knobs[i], 50 * SMALL))} role="slider" tabindex="0" aria-label={id} aria-valuemin={min} aria-valuemax={max} aria-valuenow={now} data-knob={id}>
-          <span class="knob__gear"><img class="sprite" src={`/toys/knob-${id}.webp`} alt="" style={`--m:${margin / 100}`} /></span>
-          <span class="knob__cap"><img class="sprite" src={`/toys/knob-${id}.webp`} alt="" style={`--m:${margin / 100}`} /></span>
+          <img class="sprite" src="/toys/knob-shade.webp" alt="" style={`--m:${margin / 100}`} />
+          <span class="knob__gear"><img class="sprite" src="/toys/knob-gear.webp" alt="" style="--m:0.06" /></span>
+          <span class="knob__cap"><img class="sprite" src={`/toys/knob-${id}.webp`} alt="" style="--m:0.06" /></span>
           <i />
         </div>
         <span class="part label" aria-hidden="true" style={at([wide.knobs[i][0] - 50, 57, 100, 16], [tall.knobs[i][0] - 50, 388, 100, 16])}>{id}</span>
@@ -96,7 +98,7 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     container-type: inline-size;
     width: 100%;
     max-width: 1120px;
-    aspect-ratio: 1120 / 436;
+    aspect-ratio: 1120 / 418;
     margin: 0 auto;
     transform: perspective(1600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     user-select: none;
@@ -171,32 +173,18 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     filter: drop-shadow(0 0 1.5px #ff5a1a) drop-shadow(0 0 9px #ff5a1ab0);
   }
 
-  /* The wheels turn. Their shadow and the light on the knob stay where they are */
-  .wheel,
-  .knob__gear {
-    border-radius: 50%;
-    clip-path: circle(51%);
-  }
-
+  /* The wheels turn. Their shadows are pictures of their own, and stay where they are */
   .knob {
     border-radius: 50%;
     cursor: grab;
     touch-action: none;
   }
 
-  .knob::before {
-    content: '';
-    position: absolute;
-    inset: 12%;
-    border-radius: 50%;
-    box-shadow: 7px 10px 16px 4px #2a203a38;
-  }
-
   .knob:active {
     cursor: grabbing;
   }
 
-  .knob > * {
+  .knob > :not(img) {
     position: absolute;
     inset: 0;
   }
@@ -206,8 +194,22 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     rotate: var(--turn, 0deg);
   }
 
+  /* Kept as they were drawn: without this a browser may redraw them small, and soft, as they turn */
+  :is(.wheel, .knob__gear) {
+    will-change: transform;
+  }
+
+  /* White teeth on a white floor need an edge */
+  :is(.wheel, .knob__gear) img {
+    filter: brightness(0.93) drop-shadow(0 0 0.7px rgb(50 40 70 / 0.75));
+  }
+
+  :global([data-theme='dark']) :is(.wheel, .knob__gear) img {
+    filter: none;
+  }
+
   .knob__cap {
-    clip-path: circle(34%);
+    filter: drop-shadow(3px 5px 4px rgb(30 20 50 / 0.42));
   }
 
   .knob i {

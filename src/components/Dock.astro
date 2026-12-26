@@ -2,21 +2,39 @@
 /** The device's keys again, small, along the foot of the window once the device has scrolled away (lib/device.ts) */
 import { CHAPTERS } from '@/data/chapters';
 import toys from '@/data/toys.json';
+import Mech from '@/components/Mech.astro';
 const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
 ---
 
 <nav class="dock" aria-label="Jump to a chapter" data-dock>
+  <b aria-hidden="true"></b>
   {
     CHAPTERS.map(({ id, title }, i) => (
       <a href={`#${id}`} aria-label={title} style={colour(i)} data-colour={toys.colours[i]}>
-        {i + 1}
+        <Mech of={i} alone />
+        <small>{i + 1}</small>
         <i aria-hidden="true" />
         <span aria-hidden="true">{title}</span>
       </a>
     ))
   }
-  <a href="/thinking/" aria-label="Toys" style={colour(CHAPTERS.length)}><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 .8v10.4L11 6Z" fill="currentColor"></path></svg><span aria-hidden="true">Toys</span></a>
+  <a href="/thinking/" aria-label="Toys" style="--pic:url(/toys/pill-clear.webp)"><em aria-hidden="true"><img class="sprite" src="/toys/m-play.webp" alt="" style="--m:0.077;--mh:0.13" /></em><span aria-hidden="true">Toys</span></a>
 </nav>
+
+<script>
+  import { mech } from '@/lib/mech';
+  document.querySelectorAll<HTMLElement>('[data-dock] a').forEach((key) => {
+    const machine = key.querySelector<HTMLElement>('[data-mech]');
+    if (machine) {
+      const { press, release } = mech(machine);
+      key.addEventListener('pointerdown', press);
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => key.addEventListener(name, (event) => (name === 'pointerup' || (event as PointerEvent).buttons) && release()));
+    }
+    // You've been there now: its name goes until you come back to it
+    key.addEventListener('click', () => key.classList.add('been'));
+    key.addEventListener('pointerleave', () => key.classList.remove('been'));
+  });
+</script>
 
 <style>
   .dock {
@@ -26,24 +44,63 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     left: 50%;
     display: flex;
     gap: 4px;
-    padding: 12px 14px;
-    border: 0 solid transparent;
-    border-image: url('/toys/bar.webp') 136 fill / 68px / 44px stretch;
+    padding: 12px 25px;
     translate: -50% calc(100% + 60px);
     visibility: hidden;
     transition: translate 240ms var(--snap), visibility 0s 240ms;
+  }
+
+  .dock b {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 0 solid transparent;
+    border-image: url('/toys/bar.webp') 164 136 136 164 fill / 82px 68px 68px 82px / 44px stretch;
+  }
+
+  /* Held together at both ends, like every other case here */
+  .dock b::before,
+  .dock b::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 6.5px;
+    width: 20px;
+    height: 20px;
+    translate: 0 -50%;
+    background: url('/toys/screw.webp') center / contain no-repeat;
+  }
+
+  .dock b::after {
+    left: auto;
+    right: 6.5px;
+    rotate: 35deg;
   }
 
   /* What's behind the plastic is out of focus */
   .dock::before {
     content: '';
     position: absolute;
-    z-index: -1;
-    inset: 3px;
-    border-radius: 21px;
-    background: color-mix(in srgb, var(--paper) 62%, transparent);
-    -webkit-backdrop-filter: blur(9px);
-    backdrop-filter: blur(9px);
+    z-index: -2;
+    inset: 1px;
+    border-radius: 23px;
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  /* The page fades out under it, so no line of text is cut in half by its edge */
+  .dock::after {
+    content: '';
+    position: absolute;
+    z-index: -3;
+    left: 50%;
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    width: 100vw;
+    height: 118px;
+    translate: -50% 0;
+    background: linear-gradient(transparent, var(--paper) 62%);
+    pointer-events: none;
   }
 
   .dock[data-out] {
@@ -59,12 +116,12 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     width: clamp(33px, round(down, 9.2vw, 1px), 46px);
     height: 38px;
     border: 0 solid transparent;
-    border-image: var(--pic) 112 fill / 28px / 17px stretch;
+    border-image: var(--pic) 136 112 112 136 fill / 34px 28px 28px 34px / 17px stretch;
     color: #fff;
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
-    transition: scale 260ms var(--spring), translate 260ms var(--spring);
+    transition: translate 260ms var(--spring);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -83,9 +140,9 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     inset: -4px -2px;
   }
 
+  /* Down, never smaller: a stretched picture made smaller shows its joins */
   a:active {
-    scale: 0.92;
-    translate: 0 2px;
+    translate: 0 3px;
     transition-duration: 60ms;
   }
 
@@ -96,11 +153,10 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
 
   i {
     position: absolute;
-    bottom: -9px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--accent);
+    bottom: -16px;
+    width: 19px;
+    height: 19px;
+    background: url('/toys/dot.webp') center / contain no-repeat;
     scale: 0;
     transition: scale 260ms var(--spring);
   }
@@ -109,12 +165,39 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     scale: 1;
   }
 
-  a > span {
+  /* The same red button as in the device's last key */
+  em {
+    position: relative;
+    width: 68%;
+    aspect-ratio: 78 / 46;
+    filter: drop-shadow(1px 2px 1.5px rgb(60 0 0 / 0.4));
+    transition: scale 260ms var(--spring);
+  }
+
+  a:active em {
+    scale: 0.88;
+  }
+
+  /* Under its number, not behind it */
+  a :global(.mech) {
+    --mech: 58%;
+    top: 56%;
+  }
+
+  small {
+    position: absolute;
+    left: 7px;
+    top: 4px;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  a > span[aria-hidden]:last-child {
     display: none;
   }
 
   @media (hover: hover) {
-    a:is(:hover, :focus-visible) > span {
+    a:is(:hover, :focus-visible):not(.been) > span[aria-hidden]:last-child {
       position: absolute;
       bottom: calc(100% + 18px);
       display: block;
@@ -127,6 +210,18 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
       white-space: nowrap;
       text-transform: lowercase;
       pointer-events: none;
+    }
+  }
+
+  /* No room for the screws */
+  @media (max-width: 345px) {
+    .dock {
+      padding-inline: 14px;
+    }
+
+    .dock b::before,
+    .dock b::after {
+      display: none;
     }
   }
 
