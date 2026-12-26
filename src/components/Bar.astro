@@ -12,7 +12,7 @@ const at = (path: string) => (Astro.url.pathname.replace(/\/$/, '').endsWith(pat
     <a href="/thinking/" aria-current={at('/thinking/')}>things I think</a>
     <a href="/colophon/" aria-current={at('/colophon/')}>colophon</a>
     <button type="button" class="lamp" role="switch" aria-checked="false" aria-label="Dark" data-theme-switch>
-      <img src="/toys/sun.webp" alt="" />
+      <img src="/toys/sun-rays.webp" alt="" />
       <img src="/toys/moon.webp" alt="" />
     </button>
   </nav>
@@ -64,7 +64,7 @@ const at = (path: string) => (Astro.url.pathname.replace(/\/$/, '').endsWith(pat
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 62px;
+    width: 38px;
     height: auto;
     max-width: none;
     translate: -50% -50%;

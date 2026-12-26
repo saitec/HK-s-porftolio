@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from 'react';
  * Nirant Kasliwal.
  */
 const PROBLEMS = [
-  { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: 0, color: '#ff5a1a' },
-  { text: "Customers aren't biting. Sales is out of ideas.", back: "that's your problem", tilt: 0, color: '#f3f3f0' },
-  { text: "Demo's tomorrow. There are no slides. Marketing is slammed.", back: "that's still your problem", tilt: 0, color: '#a9a9a5' },
-  { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 0, color: '#d9d9d5' },
+  { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: 0, color: 'orange' },
+  { text: "Customers aren't biting. Sales is out of ideas.", back: "that's your problem", tilt: 0, color: 'yellow' },
+  { text: "Demo's tomorrow. There are no slides. Marketing is slammed.", back: "that's still your problem", tilt: 0, color: 'lime' },
+  { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 0, color: 'aqua' },
 ];
 const DESKS = [
   { id: 'eng', name: 'Engineering' },
@@ -85,7 +85,7 @@ export default function WhoseProblem() {
             </button>
           </div>
         ) : (
-          <div key={at} ref={note} className="whose__note" style={{ '--c': problem.color, transform: `rotate(${problem.tilt}deg)` }}>
+          <div key={at} ref={note} className="whose__note" style={{ '--pic': `url(/toys/pill-${problem.color}.webp)`, transform: `rotate(${problem.tilt}deg)` }}>
             {problem.text}
           </div>
         )}
@@ -97,7 +97,7 @@ export default function WhoseProblem() {
         {DESKS.map((desk) => (
           <button key={desk.id} type="button" ref={(el) => (desks.current[desk.id] = el)} className="whose__desk" data-you={desk.id === 'you' || undefined} disabled={done} aria-disabled={busy || undefined} onClick={() => give(desk.id)}>
             <span className="whose__pile" aria-hidden="true">
-              {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--c': p.color, translate: `${(i - 1.5) * 20}px 0` }} />)}
+              {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--pic': `url(/toys/pill-${p.color}.webp)`, translate: `${(i - 1.5) * 20}px 0` }} />)}
             </span>
             {desk.name}
           </button>

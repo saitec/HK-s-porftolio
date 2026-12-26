@@ -26,7 +26,8 @@ await mkdir(at('tour'), { recursive: true });
 const browser = await chromium.launch({ args: GRAPHICS });
 
 async function open({ url = '', width, height, scale = 1, look = 'light', film = false }) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: look });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  if (look === 'dark') await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: { current: { temperature_2m: 24 } } }));
   // Half past nine in the morning in Bengaluru. For a film the clock only moves when we say so
   const time = new Date('2026-01-10T04:00:00Z');
@@ -50,6 +51,12 @@ async function film(name, options, act) {
   const { clip, wide = 800 } = options;
   const folder = await mkdtemp(join(tmpdir(), 'film-'));
   let n = 0;
+  // What drifts and spins by itself goes by the film's clock too
+  const drift = () => page.evaluate((step) => document.getAnimations().forEach((a) => {
+    if (!('animationName' in a) || a.effect.getTiming().iterations !== Infinity) return;
+    if (a.playState === 'running') a.pause();
+    a.currentTime += step * a.playbackRate;
+  }), STEP);
   const settle = async (times) => {
     for (let i = 0; i < times; i++) {
       await page.clock.runFor(STEP);
@@ -60,6 +67,7 @@ async function film(name, options, act) {
     for (let i = 0; i < frames; i++) {
       await each((i + 1) / frames, i);
       await page.clock.runFor(STEP);
+      await drift();
       await page.screenshot({ path: join(folder, `${String(n++).padStart(4, '0')}.png`), clip });
     }
   };
@@ -106,6 +114,97 @@ const FILMS = [
     }
     await page.mouse.move(640, 690);
     await roll(12);
+  }),
+  () => film('keys', { width: 1280, height: 700, scale: 1.5, clip: { x: 96, y: 526, width: 1090, height: 130 }, wide: 960 }, async (page, roll, settle) => {
+    await top(page, '.stage');
+    await page.evaluate(() => addEventListener('click', (event) => event.preventDefault(), true));
+    const row = await page.locator('[data-key="0"]').boundingBox();
+    await page.evaluate((y) => scrollBy({ top: y, behavior: 'instant' }), row.y - 548);
+    await settle(10);
+    for (let i = 0; i < 8; i++) {
+      await page.mouse.move(...(await middle(page, '[data-key]', i)));
+      await roll(2);
+      await page.mouse.down();
+      await roll(6);
+      await page.mouse.up();
+      await roll(9);
+    }
+    await roll(16);
+  }),
+  () => film('sky', { width: 1280, height: 780 }, async (page, roll, settle) => {
+    await top(page, '.stage');
+    await page.focus('[data-knob="hour"]');
+    for (let i = 0; i < 24; i++) await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowUp');
+    await page.evaluate(() => document.activeElement.blur());
+    await settle(30);
+    /** Take hold of something, along a path of [across, down] steps, and let it go */
+    const pull = async ([x, y], path, frames) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      let [ax, ay] = [0, 0];
+      for (const [bx, by] of path) {
+        await roll(frames, (t) => page.mouse.move(x + ax + (bx - ax) * t, y + ay + (by - ay) * t));
+        [ax, ay] = [bx, by];
+      }
+      await page.mouse.up();
+    };
+    await roll(4);
+    // The two clouds over the stage's foot
+    for (const i of [4, 3]) {
+      await pull(await middle(page, '[data-cloud]', i), [[100, -20], [-70, 10]], 8);
+      await roll(22);
+    }
+    const [x, y] = await middle(page, '[data-disc]');
+    await page.mouse.move(x, y - 40);
+    await page.mouse.down();
+    await page.mouse.up();
+    await roll(20);
+    await pull([x, y - 40], [[420, 0]], 26);
+    await roll(16);
+  }),
+  () => film('auto', { width: 1440, height: 700, clip: { x: 950, y: 24, width: 490, height: 240 }, wide: 640 }, async (page, roll) => {
+    await top(page, '#hello', 20);
+    await roll(56);
+    for (const wait of [58, 50]) {
+      await page.focus('[data-auto]');
+      await page.keyboard.press('Enter');
+      await page.evaluate(() => document.activeElement.blur());
+      await roll(wait);
+    }
+  }),
+  () => film('eight-years', { width: 1440, height: 700, clip: { x: 940, y: 0, width: 500, height: 520 }, wide: 460 }, async (page, roll, settle) => {
+    await top(page, '#eight-years', 20);
+    await settle(10);
+    const [x, y] = await middle(page, '[data-dial]');
+    const go = (year) => page.mouse.move(x + Math.sin((year * Math.PI) / 4) * 90, y - Math.cos((year * Math.PI) / 4) * 90);
+    await go(0.1);
+    await page.mouse.down();
+    await roll(64, (t) => go(0.1 + t * 7.8));
+    await roll(8);
+    await roll(20, (t) => go(7.9 - t * 4.9));
+    await page.mouse.up();
+    await roll(10);
+  }),
+  () => film('not-equal', { width: 1440, height: 700, clip: { x: 490, y: 215, width: 460, height: 200 }, wide: 640 }, async (page, roll, settle) => {
+    await top(page, '#enterprise', 20);
+    await settle(10);
+    const [x, y] = await middle(page, '[data-puck]');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await roll(16, (t) => page.mouse.move(x + 230 * t, y));
+    await roll(8);
+    await page.mouse.up();
+    await roll(26);
+  }),
+  () => film('lost', { url: '404.html', width: 900, height: 480, clip: { x: 0, y: 50, width: 900, height: 340 }, wide: 640 }, async (page, roll) => {
+    await roll(50, (t) => page.mouse.move(40 + 780 * t, 210 + Math.sin(t * 9) * 110));
+    await page.mouse.move(420, 200);
+    await page.mouse.down();
+    await roll(8);
+    await page.mouse.up();
+    await page.mouse.move(890, 470);
+    await roll(26);
   }),
   () => film('two-users', { url: 'thinking/', width: 1440, height: 900, clip: { x: 590, y: 90, width: 850, height: 760 }, wide: 640 }, async (page, roll, settle) => {
     await top(page, '.two', 100);

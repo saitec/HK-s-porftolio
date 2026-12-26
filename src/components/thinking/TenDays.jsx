@@ -10,6 +10,8 @@ const X = (day) => 34 + (day / 10) * (W - 60);
 const Y = (done) => H - 34 - done * (H - 70);
 const STEADY = Array.from({ length: 11 }, (_, i) => i / 10);
 const MS = 420;
+/** The bead's picture, with its shadow: the bead is 20 of it */
+const BEAD = 46;
 
 function burst(rand = Math.random) {
   // Quiet days and wild ones, scaled so day ten is always done
@@ -80,9 +82,11 @@ export default function TenDays() {
           done
         </text>
         <path d={pathTo(STEADY, t)} className="ten__line" data-steady="" />
+        <path d={pathTo(STEADY, t)} className="ten__shine" />
         <path d={pathTo(values, t)} className="ten__line" />
-        <circle cx={X(t)} cy={Y(valueAt(STEADY, t))} r="7" className="ten__dot" data-steady="" />
-        <circle cx={X(t)} cy={Y(valueAt(values, t))} r="7" className="ten__dot" />
+        <path d={pathTo(values, t)} className="ten__shine" />
+        <image href="/toys/dot-clear.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
+        <image href="/toys/dot.webp" x={X(t) - BEAD / 2} y={Y(valueAt(values, t)) - BEAD / 2} width={BEAD} height={BEAD} />
       </svg>
       <p className="ten__key" aria-hidden="true">
         <span data-steady="">consistent</span>

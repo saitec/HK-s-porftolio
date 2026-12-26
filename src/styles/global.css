@@ -7,7 +7,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --dark: 0;
   /* The paper is the one in the cursors' photo: lib/cursors/shaders.ts and scripts/oven know it too */
   --paper: light-dark(#faf9fb, #000);
@@ -27,19 +27,9 @@
   --hand: image-set(url('/craft/cursors/small/hand-44.png') 1x, url('/craft/cursors/small/hand-88.png') 2x) 15 3, pointer;
 }
 
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
 :root[data-theme='dark'] {
   color-scheme: dark;
   --dark: 1;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --dark: 1;
-  }
 }
 
 *,
@@ -103,6 +93,20 @@ a {
 b,
 strong {
   font-weight: 550;
+}
+
+/* A baked picture (Sprite.astro). It's bigger than the thing in it by its shadow: --m of the
+   width, --mh of the height */
+.sprite {
+  position: absolute;
+  display: block;
+  left: calc(var(--m) * -100%);
+  top: calc(var(--mh, var(--m)) * -100%);
+  width: calc(100% + var(--m) * 200%);
+  max-width: none;
+  height: calc(100% + var(--mh, var(--m)) * 200%);
+  pointer-events: none;
+  user-select: none;
 }
 
 :focus-visible {

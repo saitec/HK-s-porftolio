@@ -1,0 +1,17 @@
+---
+/**
+ * One see-through picture (public/toys, baked by scripts/oven), filling the box it's put in. The
+ * picture is bigger than the thing in it by the margin its shadow needs: w, h and margin are the
+ * ones bake.py was given.
+ */
+interface Props {
+  name: string;
+  w: number;
+  h: number;
+  margin?: number;
+  lazy?: boolean;
+}
+const { name, w, h, margin = 44, lazy } = Astro.props;
+---
+
+<img class="sprite" src={`/toys/${name}.webp`} alt="" draggable="false" loading={lazy ? 'lazy' : undefined} style={`--m:${(margin / w).toFixed(4)};--mh:${(margin / h).toFixed(4)}`} />

@@ -49,26 +49,20 @@
   position: relative;
   max-width: 820px;
   margin-left: auto;
-  padding: calc(50px * var(--k));
+  padding: calc(56px * var(--k));
   border: 0 solid transparent;
   border-image: var(--pic) 176 fill / calc(88px * var(--k)) / calc(44px * var(--k)) stretch;
 }
 
-/* The card inside, cut away at the corners for the screws */
+/* The card lying on its floor, clear of the screws */
 .toy::before {
-  --hole: transparent calc(21px * var(--k)), var(--paper) calc(21px * var(--k) + 0.5px);
-  --at: calc(5px * var(--k));
   content: '';
   position: absolute;
   z-index: 0;
-  inset: calc(27px * var(--k));
-  background:
-    radial-gradient(circle at var(--at) var(--at), var(--hole)) 0 0,
-    radial-gradient(circle at calc(100% - var(--at)) var(--at), var(--hole)) 100% 0,
-    radial-gradient(circle at var(--at) calc(100% - var(--at)), var(--hole)) 0 100%,
-    radial-gradient(circle at calc(100% - var(--at)) calc(100% - var(--at)), var(--hole)) 100% 100%;
-  background-size: 50.1% 50.1%;
-  background-repeat: no-repeat;
+  inset: calc(41px * var(--k));
+  border-radius: calc(13px * var(--k));
+  background: var(--paper);
+  box-shadow: calc(2px * var(--k)) calc(4px * var(--k)) calc(9px * var(--k)) rgb(10 10 40 / 0.32);
 }
 
 .toy > * {
@@ -125,9 +119,10 @@
   align-items: end;
   width: min(100%, 300px);
   min-height: 156px;
-  padding: 16px;
-  border-radius: 10px;
-  background: var(--c);
+  padding: 22px 24px;
+  text-wrap: balance;
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 56px / 34px stretch;
   color: var(--ink);
   font-size: 19px;
   font-weight: 400;
@@ -193,8 +188,8 @@
   left: calc(50% - 8px);
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  background: var(--c);
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 18px / 11px stretch;
 }
 
 @media (max-width: 520px) {
@@ -259,7 +254,10 @@
   appearance: none;
   width: 100%;
   height: 60px;
-  background: linear-gradient(#17171a, #2b2b2e) center / 100% 10px no-repeat;
+  /* A steel rod, and its shadow */
+  background:
+    linear-gradient(#77777c, #fbfbfc 28%, #c4c4c8 52%, #6d6d72) center / 100% 8px no-repeat,
+    linear-gradient(transparent, rgb(20 10 40 / 0.26), transparent) center calc(50% + 7px) / 98% 12px no-repeat;
   cursor: grab;
 }
 
@@ -298,15 +296,26 @@
   align-items: center;
 }
 
-/* A row of lamps, cut to the reading */
+/* A slot, and as much see-through plastic in it as the reading says */
 .two__bars dd {
-  height: 16px;
-  background: repeating-linear-gradient(90deg, var(--text) 0 6px, transparent 6px 9px);
-  clip-path: inset(0 calc(100% - var(--at) * 100%) 0 0);
+  position: relative;
+  height: 28px;
+  border: 0 solid transparent;
+  border-image: url('/toys/well.webp') 112 fill / 32px / 19.5px stretch;
 }
 
-.two__bars dd[data-b] {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px);
+.two__bars dd::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) * var(--at));
+  border: 0 solid transparent;
+  border-image: url('/toys/pill-lime.webp') 112 fill / 25px / 15.2px stretch;
+  transition: width 420ms var(--spring);
+}
+
+.two__bars dd[data-b]::before {
+  border-image-source: url('/toys/pill-orange.webp');
 }
 
 /* ---------- Ten days ---------- */
@@ -331,19 +340,22 @@
 
 .ten__line {
   stroke: var(--accent);
-  stroke-width: 3;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The light along the top of a round rod */
+.ten__shine {
+  stroke: #ffffffa0;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  translate: -0.8px -1.3px;
 }
 
 .ten__line[data-steady] {
-  stroke: #fff;
-}
-
-.ten__dot {
-  fill: var(--accent);
-}
-
-.ten__dot[data-steady] {
-  fill: #fff;
+  stroke: #c9c9cc;
 }
 
 .ten__key {
@@ -401,8 +413,15 @@
 
 .eight__years li {
   min-width: 0;
-  padding-top: 24px;
-  background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 14px no-repeat;
+}
+
+.eight__years li::before {
+  content: '';
+  display: block;
+  height: 34px;
+  margin-bottom: 12px;
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 40px / 24.3px stretch;
 }
 
 .eight__years b {

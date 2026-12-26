@@ -8,18 +8,8 @@ import Cursors from '@components/Cursors.astro';
 import Device from '@components/Device.astro';
 import Dock from '@components/Dock.astro';
 import Manual from '@components/Manual.astro';
+import Sky from '@components/Sky.astro';
 import { LINKS, PERSON } from '@/data/site';
-
-// The clouds: how wide (px), how far from the stage's foot (%), how long to cross (s), where along
-// the way it starts (0 to 1), and whether it passes in front of the device
-const CLOUDS = [
-  { shape: 'vane', width: 300, up: 74, takes: 190, at: 0.86, front: false },
-  { shape: 'small', width: 150, up: 84, takes: 240, at: 0.42, front: false },
-  { shape: 'rain', width: 380, up: 70, takes: 150, at: 0.2, front: false },
-  { shape: 'vane', width: 250, up: 1, takes: 125, at: 0.3, front: true },
-  { shape: 'rain', width: 300, up: 0, takes: 105, at: 0.62, front: true },
-  { shape: 'small', width: 140, up: 3, takes: 115, at: 0.87, front: true },
-] as const;
 
 // Who this site is about, for search engines and agents (JSON-LD): only what the page says
 const structuredData = {
@@ -46,15 +36,7 @@ const structuredData = {
   </section>
 
   <div class="stage" data-stage data-sky="day">
-    <div class="disc" aria-hidden="true">
-      <img class="disc__sun" src="/toys/sun.webp" alt="" />
-      <img class="disc__moon" src="/toys/moon.webp" alt="" />
-    </div>
-    {
-      CLOUDS.map(({ shape, width, up, takes, at, front }) => (
-        <img class="cloud" data-cloud src={`/toys/cloud-${shape}.webp`} alt="" style={`--w:${width}px;--up:${up}%;--takes:${takes}s;--at:${at};z-index:${front ? 3 : 1}`} />
-      ))
-    }
+    <Sky />
     <Device />
   </div>
 
@@ -91,76 +73,17 @@ const structuredData = {
     }
   }
 
-  /* The clouds in front lie along the stage's foot, just touching the device */
+  /* Clouds behind the device and over it, and a row of them along the stage's foot */
   .stage {
     position: relative;
     margin-top: clamp(24px, 5vh, 56px);
-    padding: 132px var(--gutter) 108px;
+    padding: 172px var(--gutter) 188px;
     overflow: clip;
   }
 
-  .disc {
-    --r: clamp(150px, 15vw, 210px);
-    position: absolute;
-    z-index: 0;
-    top: calc(38px - var(--up, 1) * 34px);
-    left: calc(4% + var(--t, 0.5) * (92% - var(--r)));
-    width: var(--r);
-    aspect-ratio: 1;
-    transition: top 500ms var(--snap), left 500ms var(--snap);
-  }
-
-  .disc img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: auto;
-    transition: opacity 400ms, scale 500ms var(--snap);
-  }
-
-  .disc__moon {
-    scale: 0.86;
-  }
-
-  [data-sky='day'] .disc__moon,
-  [data-sky='night'] .disc__sun {
-    opacity: 0;
-    scale: 0.6;
-  }
-
-  .cloud {
-    --wide: calc(var(--w) * var(--s, 1));
-    position: absolute;
-    left: calc(var(--wide) * -1);
-    bottom: var(--up);
-    width: var(--wide);
-    height: auto;
-    pointer-events: none;
-    translate: calc((100vw + var(--wide)) * var(--at)) 0;
-  }
-
   @media (max-width: 1023px) {
-    .cloud {
-      --s: 0.72;
-    }
-
     .stage {
-      padding-inline: 14px;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .cloud {
-      animation: drift var(--takes) linear calc(var(--takes) * var(--at) * -1) infinite;
-    }
-  }
-
-  @keyframes drift {
-    from {
-      translate: 0 0;
-    }
-    to {
-      translate: calc(100vw + var(--wide)) 0;
+      padding: 128px 14px 140px;
     }
   }
 </style>

@@ -1,0 +1,266 @@
+---
+/**
+ * The sky round the device: a sun, a moon and six clouds, all see-through and all with something
+ * in them that moves. lib/sky.ts lets people pick them up. Purely for fun, so it's hidden from
+ * screen readers; the hour and the wind are knobs on the device.
+ */
+import Sprite from '@components/Sprite.astro';
+import toys from '@/data/toys.json';
+
+const { clouds } = toys;
+// how wide (px), how high its foot is (px, from the stage's top or bottom), how long to cross (s),
+// where along the way it starts (0 to 1; the ones behind the device count from the sun, to start clear of it)
+const CLOUDS = [
+  { shape: 'vane', width: 290, top: 40, takes: 190, at: 0.78 },
+  { shape: 'small', width: 150, top: 14, takes: 240, at: 0.56 },
+  { shape: 'rain', width: 330, top: 26, takes: 170, at: 0.3 },
+  { shape: 'vane', width: 260, bottom: 26, takes: 150, at: 0.34 },
+  { shape: 'rain', width: 310, bottom: 14, takes: 130, at: 0.66 },
+  { shape: 'small', width: 142, bottom: 48, takes: 140, at: 0.92 },
+] as const;
+// Inside them, in css px of the baked cloud: bake.py has the same numbers
+const DROPS = [85, 129, 173, 217];
+/** A small cloud has one drop, on the screw at its top */
+const FIRST = 69.6;
+const MOON = [
+  { name: 'gear-white', x: 88, y: 86, size: 43, by: 1 },
+  { name: 'gear-steel', x: 71, y: 56, size: 28.7, by: -20 / 13 },
+];
+const GEARS = [
+  { name: 'gear-white', x: 127, y: 65, size: 72, teeth: 20 },
+  { name: 'gear-steel', x: 180, y: 79, size: 48, teeth: 13 },
+];
+---
+
+<div class="disc" data-sun aria-hidden="true">
+  <div class="disc__sun">
+    <Sprite name="sun-shade" w={200} h={200} />
+    <div class="spin"><div class="turn" data-rays><Sprite name="sun-rays" w={200} h={200} margin={6} /></div></div>
+    <div class="ring"><Sprite name="sun-ring" w={120} h={120} margin={30} /></div>
+    <div class="cog"><div class="spin back"><div class="turn" data-cog><Sprite name="gear-white" w={72} h={72} margin={6} /></div></div></div>
+  </div>
+  <div class="disc__moon">
+    <Sprite name="moon" w={152} h={152} />
+    {MOON.map(({ name, x, y, size, by }) => (
+      <div class="cog cog--moon" style={`left:${((x / 152) * 100).toFixed(2)}%;top:${((y / 152) * 100).toFixed(2)}%;width:${((size / 152) * 100).toFixed(2)}%`}>
+        <div class="turn" data-moon-gear={by}><Sprite name={name} w={by > 0 ? 72 : 48} h={by > 0 ? 72 : 48} margin={6} /></div>
+      </div>
+    ))}
+  </div>
+</div>
+{
+  CLOUDS.map(({ shape, width, takes, at, ...where }) => {
+    const [w, h] = clouds[shape];
+    return (
+      <div
+        class:list={['cloud', { front: 'bottom' in where }]}
+        data-cloud={shape}
+        aria-hidden="true"
+        style={`--w:${width}px;--shape:${w}/${h};--takes:${takes}s;--at:${'top' in where ? `mod(var(--dawn, 0.5) + ${at}, 1)` : at};${'top' in where ? `top:${where.top}px` : `bottom:${where.bottom}px`}`}
+      >
+        <div class="cloud__body" data-body>
+          <Sprite name={`cloud-${shape}`} w={w} h={h} />
+          {(shape === 'rain' ? DROPS : shape === 'small' ? [FIRST] : []).map((x) => (
+              <div class="drop" data-drop style={`--scale:${shape === 'small' ? 0.78 : 1};--cloud:${w};left:${((x / w) * 100).toFixed(2)}%;top:${(((shape === 'small' ? 25 : 59) / h) * 100).toFixed(2)}%`}>
+                <div class="drop__coil">
+                  <Sprite name="coil" w={14} h={30} margin={16} />
+                </div>
+                <div class="drop__bead">
+                  <Sprite name="drop" w={28} h={36} margin={20} />
+                </div>
+              </div>
+            ))}
+          {shape === 'vane' &&
+            GEARS.map(({ name, x, y, size, teeth }, i) => (
+              <div class="gear" style={`left:${((x / w) * 100).toFixed(2)}%;top:${((y / h) * 100).toFixed(2)}%;width:${((size / w) * 100).toFixed(2)}%`}>
+                <div class:list={['spin', { back: i }]} style={`--every:${teeth * 0.9}s`}>
+                  <div class="turn" data-gear={i ? -20 / 13 : 1}>
+                    <Sprite name={name} w={size} h={size} margin={6} />
+                  </div>
+                </div>
+              </div>
+            ))}
+        </div>
+      </div>
+    );
+  })
+}
+<!-- What you take hold of. It's over the clouds, so one that floats by can't get in the way -->
+<div class="disc grip" data-disc aria-hidden="true"></div>
+
+<style>
+  .disc {
+    --r: clamp(150px, 15vw, 212px);
+    position: absolute;
+    z-index: 0;
+    top: calc(44px - var(--up, 1) * 30px);
+    left: calc(4% + var(--t, 0.5) * (92% - var(--r)));
+    width: var(--r);
+    aspect-ratio: 1;
+    pointer-events: none;
+    transition: top 500ms var(--snap), left 500ms var(--snap);
+  }
+
+  .grip {
+    z-index: 1;
+    border-radius: 50%;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .grip.held {
+    cursor: grabbing;
+  }
+
+  .held {
+    transition: none;
+  }
+
+  .disc > * {
+    position: absolute;
+    inset: 0;
+    scale: calc(1 - var(--squash, 0) * 0.08);
+    transition: opacity 400ms, scale 500ms var(--snap);
+  }
+
+  .disc .disc__moon {
+    inset: 10%;
+  }
+
+  :global([data-sky='day']) .disc__moon,
+  :global([data-sky='night']) .disc__sun {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  .spin,
+  .turn {
+    position: absolute;
+    inset: 0;
+  }
+
+  .turn {
+    rotate: var(--turn, 0deg);
+  }
+
+  .ring {
+    position: absolute;
+    inset: 20%;
+  }
+
+  .cog {
+    position: absolute;
+    inset: 32%;
+    filter: drop-shadow(1px 2px 2px #7a4a0080);
+  }
+
+  /* It's round and the rays aren't, so it's kept soft */
+  .disc__sun > :global(.sprite) {
+    filter: blur(7px);
+  }
+
+  .cog--moon {
+    inset: auto;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    filter: drop-shadow(1px 2px 1.5px #20005080);
+  }
+
+  .cloud {
+    --wide: calc(var(--w) * var(--s, 1));
+    position: absolute;
+    z-index: 1;
+    left: calc(var(--wide) * -1);
+    width: var(--wide);
+    aspect-ratio: var(--shape);
+    pointer-events: none;
+    translate: calc((100vw + var(--wide)) * var(--at)) 0;
+  }
+
+  .front {
+    z-index: 3;
+  }
+
+  .cloud__body {
+    position: absolute;
+    inset: 0;
+    border-radius: 60px;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+    translate: var(--dx, 0px) var(--dy, 0px);
+    rotate: var(--lean, 0deg);
+  }
+
+  .cloud__body:active {
+    cursor: grabbing;
+  }
+
+  .gear {
+    position: absolute;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+
+  /* A drop on a spring: --pull is how far down it is, in the drop's own px */
+  .drop {
+    position: absolute;
+    width: calc(var(--wide) * 14 * var(--scale) / var(--cloud));
+    aspect-ratio: 14 / 30;
+    translate: -50% 0;
+    rotate: var(--sway, 0deg);
+    transform-origin: 50% 0;
+  }
+
+  .drop > * {
+    position: absolute;
+    inset: 0;
+  }
+
+  .drop__coil {
+    transform-origin: 50% 0;
+    scale: 1 calc(1 + var(--pull, 0));
+  }
+
+  .drop .drop__bead {
+    inset: 84% -36% auto;
+    aspect-ratio: 28 / 36;
+    translate: 0 calc(var(--pull, 0) * 82%);
+  }
+
+  @media (max-width: 1023px) {
+    .cloud {
+      --s: 0.72;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cloud {
+      animation: drift var(--takes) linear calc(var(--takes) * var(--at) * -1) infinite;
+    }
+
+    .spin {
+      animation: spin var(--every, 48s) linear infinite;
+    }
+
+    .spin.back {
+      animation-direction: reverse;
+    }
+  }
+
+  @keyframes drift {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: calc(100vw + var(--wide)) 0;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+</style>

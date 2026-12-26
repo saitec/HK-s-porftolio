@@ -5,6 +5,7 @@
  * (the sources are on the colophon). Keep it that way.
  */
 import Chapter from '@components/Chapter.astro';
+import Sprite from '@components/Sprite.astro';
 import { writing } from '@/data/writing';
 
 const essay = (title: string) => writing.find((piece) => piece.title.startsWith(title))!.href;
@@ -17,17 +18,19 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <p>I studied computer science at R. V. College of Engineering, joined Soroco as an intern in 2016 and kept getting new job titles.</p>
     <p>Titles 4 and 5 are the interesting bit. More on that <a href="#switch">two chapters down</a>.</p>
     <Fragment slot="side">
-      <svg class="figure" viewBox="0 0 360 230" role="img" aria-label="Line drawing of a Bengaluru auto rickshaw">
-        <path d="M57 186q-5-54 21-86l31-50q5-8 14-8h134q32 0 38 30l13 114h-27M234 186H98" />
-        <path d="M94 44q90-16 184 2" />
-        <path d="M78 100q9 26 9 60h22V76q0-14 12-14h74v98h-86M214 62h48q12 0 14 14l6 36h-68Z" />
-        <path d="M195 160h19V62M150 160v-24q0-8 8-8h37M112 118l-20-10" />
-        <path d="M214 136h88" class="thin" />
-        <circle cx="76" cy="190" r="19" /><circle cx="76" cy="190" r="6" />
-        <circle cx="257" cy="190" r="21" /><circle cx="257" cy="190" r="7" />
-        <circle class="hot" cx="67" cy="138" r="8" />
-        <path class="thin" d="M20 214H340" />
-      </svg>
+      <!-- It drives to the other end of its road when it's pressed, or goes where it's dragged -->
+      <div class="figure road" data-road>
+        <button type="button" class="auto" data-auto aria-label="Drive the auto rickshaw">
+          <span class="auto__glow"></span>
+          <span class="auto__body" data-auto-body><Sprite name="auto" w={290} h={186} lazy />
+            <span class="auto__spring"><Sprite name="coil" w={14} h={30} margin={16} lazy /></span>
+            <span class="auto__piston"><Sprite name="m-collar" w={12} h={20} margin={6} lazy /></span>
+            <span class="auto__gear"><i><Sprite name="gear-steel" w={48} h={48} margin={6} lazy /></i></span>
+          </span>
+          <span class="auto__wheel" style="left:14.83%"><Sprite name="wheel" w={48} h={48} margin={6} lazy /></span>
+          <span class="auto__wheel" style="left:76.2%"><Sprite name="wheel" w={48} h={48} margin={6} lazy /></span>
+        </button>
+      </div>
       <ol class="rows" aria-label="Soroco, 2016 on">
         {['Intern', 'Software Engineer', 'Senior Engineer', 'Technical Lead', 'Product Manager', 'Senior PM'].map((job, i) => <li><span>{i + 1}</span>{job}</li>)}
       </ol>
@@ -54,7 +57,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <p>So I moved. My first big thing was one screen to run all our automation. We made it for ourselves. Then customers wanted it too, so we sold it.</p>
     <p>I also like giving demos. I did not see that coming.</p>
     <!-- The two halves are both there to read; the switch lights one -->
-    <fieldset class="flip">
+    <fieldset class="flip" data-flip>
       <legend class="sr-only">Engineer or product manager</legend>
       <label><input type="radio" name="job" class="sr-only" /><b>engineer</b><span>Code gave me instant gratification.</span></label>
       <label><input type="radio" name="job" class="sr-only" checked /><b>product</b><span>Product doesn't do that. You find out if you were right in a few months.</span></label>
@@ -74,11 +77,13 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <p>The <b>buyer</b> signs the cheque and may never open the thing. The <b>end user</b> opens it every day and nobody asked them.</p>
     <p>Build for the buyer and you sell more. Build for the end user and they stay. You need both. Sorry.</p>
     <p><a href={essay('Know thy user')} {...away}>How to get to know them</a></p>
-    <svg class="figure figure--small" viewBox="0 0 360 120" role="img" aria-label="User is not equal to buyer">
-      <circle cx="61" cy="60" r="52" /><circle cx="299" cy="60" r="52" />
-      <path class="hot" d="M148 48h64M148 72h64M200 26l-40 68" />
-      <text x="61" y="65">user</text><text x="299" y="65">buyer</text>
-    </svg>
+    <!-- Push them together. They won't have it -->
+    <div class="figure versus" data-versus role="img" aria-label="User is not equal to buyer">
+      {[0, 1].map(() => <span class="versus__spring" data-spring><Sprite name="spring" w={72} h={16} margin={6} lazy /></span>)}
+      <span class="puck" data-puck><Sprite name="puck-clear" w={112} h={112} lazy /><i class="puck__ball"><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i><b>user</b></span>
+      <span class="versus__sign" data-sign><Sprite name="equals" w={72} h={42} margin={30} lazy /><i><Sprite name="slash" w={14} h={84} margin={30} lazy /></i></span>
+      <span class="puck puck--aqua" data-puck><Sprite name="puck-aqua" w={112} h={112} lazy /><i class="puck__ball"><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i><b>buyer</b></span>
+    </div>
     <Fragment slot="side">
       <h3>Enterprise</h3>
       <p class="under">compared to a normal app</p>
@@ -101,13 +106,15 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <p>How does he handle the highs and lows? Champagne for the highs. He forgets the lows.</p>
     <p><a href={essay('A Sunday')} {...away}>the notes I took</a></p>
     <Fragment slot="side">
-      <svg class="figure figure--dial" viewBox="-120 -120 240 240" role="img" aria-label="A dial with eight marks, one for each year">
-        <circle r="112" />
-        {Array.from({ length: 48 }, (_, i) => <path class={i % 6 ? 'thin' : undefined} d={`M0-${i % 6 ? 101 : 92}V-106`} transform={`rotate(${i * 7.5})`} />)}
-        {Array.from({ length: 8 }, (_, i) => <text x={(Math.sin(((i + 1) * Math.PI) / 4) * 76).toFixed(1)} y={(-Math.cos(((i + 1) * Math.PI) / 4) * 76 + 5).toFixed(1)}>{i + 1}</text>)}
-        <path class="hot hand" d="M0 14V-58" /><circle class="hub" r="6" />
-      </svg>
-      <ol class="rows" aria-label="One new career">
+      <!-- The hand lights the part of the eight years it points at, in the list under it -->
+      <div class="figure dial" data-dial role="slider" tabindex="0" aria-label="Eight years, one mark for each" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+        <Sprite name="dial" w={232} h={232} lazy />
+        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 23.5).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 23.5).toFixed(2)}%`}>{i + 1}</b>)}
+        <span class="dial__gear"><i><Sprite name="gear-white" w={72} h={72} margin={6} lazy /></i></span>
+        <span class="dial__gear dial__gear--small"><i><Sprite name="gear-steel" w={48} h={48} margin={6} lazy /></i></span>
+        <span class="dial__hand"><Sprite name="hand" w={20} h={96} margin={24} lazy /></span>
+      </div>
+      <ol class="rows rows--years" aria-label="One new career" data-years>
         <li><span>2 yrs</span>learn the basics</li>
         <li><span>2 yrs</span>do what was expected</li>
         <li><span>2 to 5</span>something new</li>
@@ -119,13 +126,18 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
   <Chapter id="questions">
     <h3>Process or outcome?</h3>
     <p>Everyone cares about the outcome. The only thing that changes is <b>when they check</b>.</p>
-    <svg class="figure figure--small" viewBox="0 0 360 84" role="img" aria-label="A scale from checking in a few days to checking in a few years. Me, roughly: towards the years">
-      <path d="M1 40H359" />
-      {Array.from({ length: 37 }, (_, i) => <path class="thin" d={`M${1 + i * 9.944} ${i % 6 ? 33 : 26}V40`} />)}
-      <path class="fill" d="M242 36l-7-14h14Z" />
-      <text x="242" y="14">me, roughly</text>
-      <text x="0" y="66" class="start">in a few days</text><text x="360" y="66" class="end">in a few years</text>
-    </svg>
+    <!-- His mark stays where it is. The fader is the reader's -->
+    <div class="figure ruler">
+      <span class="ruler__me">me, roughly</span>
+      <div class="ruler__body">
+        <Sprite name="ruler" w={380} h={58} lazy />
+        <span class="ruler__spring" data-ruler-spring><Sprite name="spring" w={72} h={16} margin={6} lazy /></span>
+        <span class="ruler__dot"><Sprite name="dot" w={40} h={40} margin={26} lazy /></span>
+        <input type="range" min="0" max="100" value="18" aria-label="When you check, from a few days to a few years. Me, roughly: 70 of 100" data-ruler />
+        <span class="ruler__fader" data-ruler-fader><Sprite name="fader" w={34} h={50} margin={20} lazy /></span>
+      </div>
+      <span class="ruler__ends"><span>in a few days</span><span>in a few years</span></span>
+    </div>
     <p>Someone on your team checks on Friday. Someone else checks in 2030. It helps to <a href={essay('Am I process')} {...away}>know which is which</a>.</p>
     <Fragment slot="side">
       <h3>Steady or intense?</h3>
@@ -147,7 +159,9 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
 
 <style is:global>
   .manual {
-    margin: 0 var(--gutter);
+    padding: 0 var(--gutter);
+    /* Sideways only: a shadow may reach past the edge of a small phone */
+    overflow-x: clip;
   }
 
   .manual h3 {
@@ -165,67 +179,393 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     color: var(--quiet);
   }
 
-  /* A figure: hairlines, and one thing in the accent */
+  /* The figures: see-through things with a moving part or two (lib/figures.ts) */
   .figure {
+    position: relative;
     width: 100%;
     max-width: 420px;
     margin: 6px 0 18px;
-    overflow: visible;
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 1.4;
-    stroke-linejoin: round;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
-  .figure--small {
-    margin-top: 20px;
+  .road {
+    --k: 1;
+    max-width: none;
+    height: calc(204px * var(--k));
+    margin-top: 0;
+    container-type: inline-size;
   }
 
-  .figure--dial {
-    max-width: 240px;
+  .road::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(9px * var(--k));
+    height: 8px;
+    border: 0 solid transparent;
+    border-image: url('/toys/road.webp') 47 64 fill / 23.5px 32px / 20px stretch;
   }
 
-  .figure .thin {
-    stroke: var(--faint);
-    stroke-width: 1;
+  /* --at: px from the left end of the road; --face: 1 looks left, -1 right */
+  .auto {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(18px * var(--k));
+    left: 0;
+    width: calc(290px * var(--k));
+    aspect-ratio: 290 / 186;
+    transform: translateX(var(--at, 0px)) scaleX(var(--face, 1));
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .figure .hot {
-    stroke: var(--accent);
-    stroke-width: 2.4;
+  .auto:active {
+    cursor: grabbing;
   }
 
-  .figure circle.hot,
-  .figure .fill,
-  .figure .hub {
-    fill: var(--accent);
-    stroke: none;
+  .auto__body {
+    position: absolute;
+    inset: 0;
+    translate: 0 calc(var(--hop, 0) * 1px);
+    rotate: calc(var(--lean, 0) * 1deg);
+    transform-origin: 50% 90%;
   }
 
-  .figure text {
-    fill: var(--text);
-    stroke: none;
+  .auto__wheel,
+  .auto__gear {
+    position: absolute;
+    top: 85.5%;
+    width: 16.55%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    rotate: var(--roll, 0deg);
+  }
+
+  .auto__wheel {
+    filter: drop-shadow(0 3px 3px rgb(20 10 40 / 0.3));
+  }
+
+  .auto__gear {
+    top: 63%;
+    left: 80.3%;
+    width: 11%;
+    rotate: 0deg;
+    filter: drop-shadow(1px 2px 1.5px rgb(20 40 0 / 0.5));
+  }
+
+  .auto__gear i {
+    position: absolute;
+    inset: 0;
+    rotate: calc(var(--roll, 0deg) * -1.6);
+  }
+
+  /* The front spring gives when the auto hops, and the engine goes round with the wheels */
+  .auto__spring {
+    position: absolute;
+    left: 17.4%;
+    top: 53.4%;
+    width: 5%;
+    aspect-ratio: 14 / 30;
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    rotate: 14deg;
+    scale: 1 calc(1.16 - var(--hop, 0) * 0.035);
+  }
+
+  .auto__piston {
+    position: absolute;
+    left: 71.6%;
+    top: 63%;
+    width: 3.6%;
+    aspect-ratio: 12 / 20;
+    translate: calc(-50% + sin(var(--roll, 0deg) * 1.6) * 62%) -50%;
+    filter: drop-shadow(1px 2px 1.5px rgb(20 40 0 / 0.5));
+  }
+
+  .auto__glow {
+    position: absolute;
+    top: 59.7%;
+    left: 10%;
+    width: 52%;
+    aspect-ratio: 1.6;
+    translate: -100% -50%;
+    clip-path: polygon(100% 42%, 0 0, 0 100%, 100% 58%);
+    background: radial-gradient(96% 60% at 100% 50%, #ffb35c, transparent);
+    filter: blur(3px);
+    opacity: calc(var(--lamp, 0) * 0.55);
+    pointer-events: none;
+  }
+
+  .versus {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 24px;
+    max-width: 380px;
+  }
+
+  .puck {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 29.5%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: var(--dx, 0px) var(--dy, 0px);
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .puck:active {
+    cursor: grabbing;
+  }
+
+  .puck b {
+    position: relative;
+  }
+
+  /* A steel ball in the groove. It's heavy: it stays behind when the puck is pulled away */
+  .puck__ball {
+    position: absolute;
+    inset: 0;
+    rotate: var(--ball, 0deg);
+  }
+
+  .puck__ball > i {
+    position: absolute;
+    left: 50%;
+    top: 78%;
+    width: 11%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    /* So the light on it never turns */
+    rotate: calc(var(--ball, 0deg) * -1);
+    filter: drop-shadow(1.5px 2.5px 1.5px rgb(10 10 40 / 0.45));
+  }
+
+  /* From the edge of each puck to the sign (lib/figures.ts puts it there) */
+  .versus__spring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 72px;
+    height: 13px;
+    transform: translate(var(--sx, 0px), var(--sy, 0px)) rotate(var(--sr, 0rad)) translateY(-50%) scaleX(var(--sl, 0.4));
+    transform-origin: 0 0;
+    filter: drop-shadow(1px 3px 2px rgb(20 10 40 / 0.28));
+    pointer-events: none;
+  }
+
+  .puck--aqua {
+    color: var(--ink);
+  }
+
+  .versus__sign {
+    position: relative;
+    width: 19%;
+    aspect-ratio: 72 / 42;
+    scale: calc(1 + var(--jolt, 0) * 0.12);
+  }
+
+  .versus__sign i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 19.4%;
+    aspect-ratio: 14 / 84;
+    translate: -50% -50%;
+    rotate: calc(34deg + var(--jolt, 0) * 24deg);
+  }
+
+  .dial {
+    width: min(100%, 252px);
+    aspect-ratio: 1;
+    margin: 8px 8px 26px;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .dial:active {
+    cursor: grabbing;
+  }
+
+  .dial b {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    translate: -50% -50%;
+    color: light-dark(#3a0014, #fff);
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .dial__gear {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 19.4%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    filter: drop-shadow(1px 2px 1.5px rgb(60 0 20 / 0.45));
+  }
+
+  .dial__gear i {
+    position: absolute;
+    inset: 0;
+    rotate: var(--turn, 0deg);
+  }
+
+  .dial__gear--small {
+    left: 44.3%;
+    top: 63.7%;
+    width: 13%;
+  }
+
+  .dial__gear--small i {
+    rotate: calc(var(--turn, 0deg) * -1.538 + 7deg);
+  }
+
+  .dial__hand {
+    filter: drop-shadow(1px 1px 1px rgb(60 0 20 / 0.3));
+    position: absolute;
+    left: calc(50% - 4.3%);
+    top: calc(50% - 26.7%);
+    width: 8.62%;
+    aspect-ratio: 20 / 96;
+    transform-origin: 50% 64.6%;
+    rotate: var(--turn, 0deg);
+  }
+
+  .rows--years li {
+    position: relative;
+    transition: color 200ms;
+  }
+
+  .rows--years li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 100%;
+    height: 1px;
+    background: var(--accent);
+    scale: var(--done, 0) 1;
+    transform-origin: 0 0;
+  }
+
+  .rows--years li.on,
+  .rows--years li.on > span {
+    color: var(--accent);
+  }
+
+  .ruler {
+    max-width: 440px;
+    margin: 22px 0 22px;
     font-size: 14px;
-    text-anchor: middle;
+    line-height: 1;
   }
 
-  .figure text.start {
-    text-anchor: start;
+  .ruler__body {
+    position: relative;
+    aspect-ratio: 380 / 58;
   }
 
-  .figure text.end {
-    text-anchor: end;
+  .ruler__me {
+    display: block;
+    width: max-content;
+    margin: 0 0 9px 68%;
+    translate: -50% 0;
+    color: var(--accent);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .figure .hand {
-      animation: hand 16s steps(8) infinite;
-    }
+  .ruler__dot {
+    position: absolute;
+    left: 68%;
+    top: 36%;
+    width: 5.6%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
   }
 
-  @keyframes hand {
-    to {
-      transform: rotate(360deg);
+  .ruler input {
+    -webkit-appearance: none;
+    appearance: none;
+    position: absolute;
+    left: 3%;
+    top: calc(50% - 25px);
+    width: 94%;
+    height: 50px;
+    background: none;
+    cursor: grab;
+  }
+
+  .ruler input:active {
+    cursor: grabbing;
+  }
+
+  /* The browser's own thumb is there to hold, and can't be seen. What's seen follows it on a spring */
+  .ruler input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 41px;
+  }
+
+  .ruler input::-moz-range-thumb {
+    width: 28px;
+    height: 41px;
+    border: 0;
+    background: none;
+  }
+
+  .ruler input:focus-visible {
+    outline: none;
+  }
+
+  .ruler input:focus-visible + .ruler__fader {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* --at: 0 to 1 along the rod */
+  .ruler__fader {
+    position: absolute;
+    left: calc(3% + 14px + var(--at, 0.18) * (94% - 28px));
+    top: 50%;
+    width: 28px;
+    height: 41px;
+    border-radius: 10px;
+    translate: -50% -50%;
+    rotate: calc(var(--tip, 0) * 1deg);
+    pointer-events: none;
+  }
+
+  .ruler__spring {
+    position: absolute;
+    left: 7.4%;
+    top: 36.2%;
+    width: 72px;
+    height: 13px;
+    translate: 0 -50%;
+    transform: scaleX(var(--long, 0.4));
+    transform-origin: 0 50%;
+    filter: drop-shadow(1px 2px 1.5px rgb(30 0 80 / 0.4));
+    pointer-events: none;
+  }
+
+  .ruler__ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 420px) {
+    .road {
+      --k: 0.86;
     }
   }
 
@@ -314,10 +654,12 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     width: calc(50% - 6px);
     border: 0 solid transparent;
     border-image: url('/toys/pill-orange.webp') 112 fill / 56px / 34px stretch;
-    transition: translate 420ms cubic-bezier(0.3, 1.35, 0.5, 1);
-  }
-
-  .flip:has(label:nth-of-type(2) :checked) i {
-    translate: 100% 0;
+    translate: calc(var(--flip, 1) * 100%) 0;
+    scale: calc(1 - var(--squash, 0) * 0.04) calc(1 + var(--squash, 0) * 0.05);
   }
 </style>
+
+<script>
+  import { startFigures } from '@/lib/figures';
+  startFigures();
+</script>

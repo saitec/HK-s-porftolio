@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from 'react';
  * something new.
  */
 const STAGES = [
-  { from: 0, to: 2, text: 'learning the basics', color: '#8b8b87' },
-  { from: 2, to: 4, text: 'delivering what people expect', color: '#2a9fcb' },
-  { from: 4, to: 9, text: 'maybe doing something new', color: '#ff5a1a' },
+  { from: 0, to: 2, text: 'learning the basics', color: 'clear' },
+  { from: 2, to: 4, text: 'delivering what people expect', color: 'aqua' },
+  { from: 4, to: 9, text: 'maybe doing something new', color: 'orange' },
 ];
 const IDEAS = ['product management', 'the violin', 'pottery', 'a startup', 'sourdough', 'Rust'];
 
@@ -49,7 +49,7 @@ export default function EightYears() {
       </label>
       <ol className="eight__years">
         {STAGES.map((stage) => (
-          <li key={stage.from} style={{ '--span': stage.to - stage.from, '--c': stage.color }}>
+          <li key={stage.from} style={{ '--span': stage.to - stage.from, '--pic': `url(/toys/pill-${stage.color}.webp)` }}>
             <b>
               {year + stage.from} to {year + stage.to}
             </b>

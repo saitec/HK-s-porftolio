@@ -7,7 +7,9 @@ import { CHAPTERS } from '@/data/chapters';
 import { Drive } from './cursors/drive';
 import { skyAt } from './light';
 import { textWidth, write, type Plot } from './pixels';
-import { setTheme } from './theme';
+import { mech, takesTurns } from './mech';
+import { startSky } from './sky';
+import { isDark, onTheme, setTheme } from './theme';
 
 const WEATHER_URL = `https://api.open-meteo.com/v1/forecast?latitude=${PERSON.coordinates.latitude}&longitude=${PERSON.coordinates.longitude}&current=temperature_2m&timezone=${encodeURIComponent(PERSON.timeZone)}`;
 /** Rows of dots on the screen: enough for a line, a clock and a line */
@@ -40,21 +42,24 @@ export function start() {
   let said = 0;
   let kick = 0;
 
-  // ---------- The sky: the sun is up from six to six, the moon does the other half ----------
-  let day: boolean | null = null;
+  // ---------- The sky: the sun is out while the page is light, the moon while it's dark ----------
   const sky = () => {
     const hour = picked ?? hourNow();
     const now = skyAt(hour);
     const { t, up } = now;
     stage.style.setProperty('--t', t.toFixed(4));
     stage.style.setProperty('--up', up.toFixed(4));
-    stage.dataset.sky = now.day ? 'day' : 'night';
-    // Turn the sun away by hand and the lights go out with it
-    if (picked !== null && day !== null && day !== now.day) setTheme(!now.day);
-    day = now.day;
+    // Where the sun was when the page opened: the clouds start clear of it (Sky.astro)
+    if (!stage.style.getPropertyValue('--dawn')) stage.style.setProperty('--dawn', t.toFixed(4));
   };
+  const lights = (dark: boolean) => (stage.dataset.sky = dark ? 'night' : 'day');
+  onTheme(lights);
+  lights(isDark());
   const clouds = [...stage.querySelectorAll<HTMLElement>('[data-cloud]')];
-  const blow = () => clouds.forEach((cloud) => cloud.getAnimations().forEach((a) => (a.playbackRate = wind / 3)));
+  const blow = () => {
+    clouds.forEach((cloud) => cloud.getAnimations({ subtree: true }).forEach((a) => (a.playbackRate = wind / 3)));
+    air.blow(wind);
+  };
 
   // ---------- The screen ----------
   const screen = find<HTMLCanvasElement>('[data-screen]');
@@ -148,21 +153,36 @@ export function start() {
       lift.to(1);
     });
     key.addEventListener('focus', () => key.matches(':focus-visible') && say(key.dataset.title!));
-    key.addEventListener('pointerdown', () => down.to(1));
-    for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, () => down.to(0));
+    const machine = mech(key.querySelector<HTMLElement>('[data-mech]')!);
+    let held = false;
+    const press = () => {
+      held = true;
+      down.to(1);
+      machine.press();
+    };
+    const release = () => {
+      if (!held) return;
+      held = false;
+      down.to(0, -9);
+      machine.release();
+    };
+    key.addEventListener('pointerdown', press);
+    for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, release);
+    // One after the other, left to right, when nobody is pressing anything
+    takesTurns(key, 1.4 + at * 0.24, machine.play);
     key.addEventListener('pointerleave', () => lift.to(0));
     key.addEventListener('click', () => {
       say(key.dataset.title!);
       beep(SCALE[at]);
     });
-    return { key, down };
+    return { key, press, release };
   });
   // 1 to 8 on a keyboard press the same keys, unless someone is typing or holding a modifier
   addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !/^[1-8]$/.test(event.key)) return;
-    const { key, down } = caps[Number(event.key) - 1];
-    down.to(1);
-    setTimeout(() => down.to(0), 140);
+    const { key, press, release } = caps[Number(event.key) - 1];
+    press();
+    setTimeout(release, 140);
     key.click();
   });
 
@@ -256,6 +276,8 @@ export function start() {
   const hour = knob('hour', hourNow(), 1, (value) => {
     picked = value;
     sky();
+    // Six to six is day. Turn the sun away by hand and the lights go out with it
+    if (isDark() === skyAt(value).day) setTheme(!isDark());
     return value % 24 >= 6 && value % 24 < 18 ? 'sun' : 'moon';
   });
   hour.cap.addEventListener('dblclick', () => {
@@ -264,6 +286,14 @@ export function start() {
     sky();
     say('now');
   });
+
+  const air = startSky(stage, {
+    where: () => skyAt(picked ?? hourNow()).t,
+    move: (t) => hour.turn(isDark() ? (18 + t * 12) % 24 : 6 + t * 12),
+    beep,
+  });
+  // Anything else on the page that wants a note (lib/figures.ts)
+  addEventListener('beep', (event) => beep((event as CustomEvent<number>).detail, 0.16));
 
   // ---------- The chapter being read: its lamp is lit here and on the little row of keys ----------
   const dock = document.querySelector<HTMLElement>('[data-dock]');
@@ -299,6 +329,7 @@ export function start() {
   // ---------- Go ----------
   read();
   sky();
+  blow();
   size();
   draw(0);
   new ResizeObserver(() => {

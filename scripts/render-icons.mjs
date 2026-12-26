@@ -33,7 +33,8 @@ async function icon(path, size, paper) {
 
 async function shoot(path, { url = '', width = 1440, height = 900, scale = 2, look = 'light', work = async () => {} }) {
   if (!wanted(path)) return;
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: look });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  if (look === 'dark') await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: { current: { temperature_2m: 24 } } }));
   await page.goto(site + url);
   await page.waitForTimeout(800);
@@ -44,14 +45,17 @@ async function shoot(path, { url = '', width = 1440, height = 900, scale = 2, lo
   await page.close();
 }
 
-/** Turn the hour knob to the afternoon, so the pictures don't depend on when they're taken */
-const afternoon = async (page) => {
+/** Turn the hour knob, so the pictures don't depend on when they're taken */
+const clock = (hour) => async (page) => {
   await page.focus('[data-knob="hour"]');
   for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowDown');
-  for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowUp');
+  for (let i = 0; i < hour; i++) await page.keyboard.press('ArrowUp');
   await page.evaluate(() => document.activeElement.blur());
   await page.hover('[data-key="1"]');
+  // The page glides to what is touched. Let it finish
+  await page.waitForTimeout(1200);
 };
+const afternoon = clock(15);
 const to = (selector, up = 60) => (page) => page.evaluate(([s, y]) => scrollTo({ top: document.querySelector(s).getBoundingClientRect().top + scrollY - y, behavior: 'instant' }), [selector, up]);
 
 await Promise.all([
@@ -72,5 +76,9 @@ await Promise.all([
   shoot('docs/phone.jpg', { width: 390, height: 844, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
   shoot('docs/manual.jpg', { look: 'dark', work: to('#switch', 0) }),
   shoot('docs/toys.jpg', { url: 'thinking/', work: to('.two', 170) }),
+  shoot('docs/device-dark.jpg', { height: 760, work: async (page) => { await clock(21)(page); await to('.stage', 0)(page); } }),
+  shoot('docs/auto.jpg', { height: 560, work: async (page) => { await to('#hello', 0)(page); await page.waitForTimeout(3000); } }),
+  shoot('docs/eight-years.jpg', { height: 560, work: async (page) => { await to('#eight-years', 0)(page); await page.focus('[data-dial]'); await page.keyboard.press('End'); await page.keyboard.press('ArrowLeft'); await page.evaluate(() => document.activeElement.blur()); } }),
+  shoot('docs/lost.jpg', { url: '404.html', height: 640, work: (page) => page.mouse.move(420, 200, { steps: 4 }) }),
 ]);
 await browser.close();

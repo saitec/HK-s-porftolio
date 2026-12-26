@@ -28,8 +28,18 @@ const root = `http://localhost:${server.address().port}${base}`;
 const problems = [];
 const need = (ok, words) => ok || problems.push(words);
 const browser = await chromium.launch({ args: GRAPHICS });
-async function visit(path, options, work) {
+/**
+ * Springs play in slow motion on a slow computer (drive.ts), so never sleep and then measure one.
+ * Ask again until it's there, and only give up after a long while.
+ */
+async function comes(test, patience = 20000) {
+  for (const end = Date.now() + patience; Date.now() < end; await new Promise((ok) => setTimeout(ok, 100))) if (await test()) return true;
+  return false;
+}
+/** look: 'dark' for somebody who switched to dark on an earlier visit */
+async function visit(path, { look, ...options }, work) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  if (look === 'dark') await context.addInitScript(() => localStorage.setItem('theme', 'dark'));
   // The weather is somebody else's server: leave it out
   await context.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: {} }));
   const page = await context.newPage();
@@ -49,11 +59,11 @@ async function visit(path, options, work) {
 
 const jobs = [
   // The see-through cursors are drawn, in both looks. With less motion they wait to be pressed
-  ...['light', 'dark'].map((colorScheme) => () =>
-    visit('', { colorScheme, reducedMotion: 'reduce' }, async (page) => {
+  ...['light', 'dark'].map((look) => () =>
+    visit('', { look, reducedMotion: 'reduce' }, async (page) => {
       await page.waitForSelector('[data-cursors][data-state="live"]');
       need((await page.locator('[data-toy]').count()) === 6, 'There are not six cursors');
-      const look = () => page.locator('[data-toy]').nth(4).screenshot();
+      const snap = () => page.locator('[data-toy]').nth(4).screenshot();
       const about = (shot) =>
         page.evaluate(async (data) => {
           const image = await createImageBitmap(await (await fetch(data)).blob());
@@ -65,31 +75,31 @@ const jobs = [
           return { green: green / 3600, corner: all[0] };
         }, `data:image/png;base64,${shot.toString('base64')}`);
       // They fade in, and a slow computer gets fewer pixels: wait for it to settle
-      let first = await look();
+      let first = await snap();
       let rests = false;
       for (let i = 0; i < 20 && !rests; i++) {
         await page.waitForTimeout(300);
-        const next = await look();
+        const next = await snap();
         rests = next.equals(first);
         first = next;
       }
       const { green, corner } = await about(first);
-      need(green > 0.08, `The move cursor is not there in the ${colorScheme} look (${Math.round(green * 100)}% green)`);
-      need(colorScheme === 'dark' ? corner < 30 : corner > 230, `The page behind the cursors is the wrong colour in the ${colorScheme} look`);
+      need(green > 0.08, `The move cursor is not there in the ${look} look (${Math.round(green * 100)}% green)`);
+      need(look === 'dark' ? corner < 30 : corner > 230, `The page behind the cursors is the wrong colour in the ${look} look`);
       need(rests, 'The cursors move by themselves for people who asked for less motion');
       await page.locator('[data-toy]').nth(4).hover();
       await page.mouse.down();
       await page.mouse.up();
       let moved = false;
-      for (let i = 0; i < 20 && !moved; i++) moved = !first.equals(await look());
+      for (let i = 0; i < 20 && !moved; i++) moved = !first.equals(await snap());
       need(moved, 'Pressing a cursor does nothing');
     })
   ),
-  // The lamp in the bar swaps light and dark, and remembers
+  // It starts light, even on a computer set to dark. The lamp in the bar swaps the two, and remembers
   () =>
-    visit('colophon/', { colorScheme: 'light' }, async (page) => {
+    visit('colophon/', { colorScheme: 'dark' }, async (page) => {
       const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-      need((await paper()) === 'rgb(250, 249, 251)', `The light page is ${await paper()}`);
+      need((await paper()) === 'rgb(250, 249, 251)', `The page does not start light: it is ${await paper()}`);
       await page.click('[data-theme-switch]');
       need((await paper()) === 'rgb(0, 0, 0)', `The dark page is ${await paper()}`);
       await page.reload();
@@ -137,8 +147,9 @@ const jobs = [
   ),
   // The device: a hole for every note, and the parts do what they say
   () =>
-    visit('', { colorScheme: 'light' }, async (page) => {
+    visit('', {}, async (page) => {
       await page.waitForTimeout(500);
+      need((await page.getAttribute('[data-stage]', 'data-sky')) === 'day', 'The sun is not out when the page opens');
       const holes = await page.$eval('[data-speaker] path', (path) => path.getAttribute('d').split('M').length - 1);
       need(holes === 1150, `The speaker has ${holes} holes, not 1,150`);
       const lit = () => page.$eval('[data-screen]', (c) => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some((v) => v > 200));
@@ -164,11 +175,109 @@ const jobs = [
       await page.mouse.down();
       await page.mouse.move(knob.x + 35, knob.y - 300, { steps: 4 });
       await page.mouse.up();
-      need((await page.getAttribute('[data-knob="wind"]', 'aria-valuenow')) === '10', 'The wind knob does not turn');
+      need(await comes(async () => (await page.getAttribute('[data-knob="wind"]', 'aria-valuenow')) === '10'), 'The wind knob does not turn');
       need((await page.$eval('[data-cloud]', (c) => c.getAnimations()[0].playbackRate)) > 3, 'Full wind moves no cloud');
       await page.click('[data-sound]');
       need((await page.getAttribute('[data-sound]', 'aria-checked')) === 'true', 'The sound switch does not switch');
     }),
+  // The sky can be picked up: a cloud gives and springs back, the sun spins, and dragging it is the hour
+  () =>
+    visit('', {}, async (page) => {
+      const value = (selector, name) => page.$eval(selector, (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0, name);
+      // A cloud that is well inside the window and not behind the device
+      await page.evaluate(() => document.querySelector('.stage').scrollIntoView({ behavior: 'instant', block: 'end' }));
+      await page.waitForTimeout(400);
+      const at = await page.evaluate(() => {
+        const clouds = [...document.querySelectorAll('[data-cloud] [data-body]')];
+        for (const [i, cloud] of clouds.entries()) {
+          const { x, y, width, height } = cloud.getBoundingClientRect();
+          const spot = { i, x: x + width / 2, y: y + height / 2 };
+          if (spot.x > 40 && spot.x < innerWidth - 160 && cloud.contains(document.elementFromPoint(spot.x, spot.y))) return spot;
+        }
+      });
+      need(at, 'No cloud can be picked up');
+      if (at) {
+        const cloud = `[data-cloud] >> nth=${at.i} >> [data-body]`;
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down();
+        await page.mouse.move(at.x + 90, at.y - 10, { steps: 6 });
+        need(await comes(async () => (await value(cloud, '--dx')) > 25), 'Pulling a cloud does not move it');
+        await page.mouse.up();
+        // Twice in a row, because it also passes home on the way to the other side
+        const home = async () => Math.abs(await value(cloud, '--dx')) < 2;
+        need(await comes(async () => (await home()) && (await page.waitForTimeout(300), await home())), 'A cloud that was pulled does not come back');
+      }
+      await page.evaluate(() => document.querySelector('.stage').scrollIntoView({ behavior: 'instant' }));
+      await page.focus('[data-knob="hour"]');
+      for (let i = 0; i < 24; i++) await page.keyboard.press('ArrowDown');
+      for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
+      // It glides to its new hour. Aim when it's there
+      const disc = () => page.$eval('[data-disc]', (el) => { const { x, y } = el.getBoundingClientRect(); return `${x.toFixed(1)} ${y.toFixed(1)}`; });
+      let steady = 0;
+      let last = '';
+      need(await comes(async () => { const now = await disc(); steady = now === last ? steady + 1 : 0; last = now; return steady > 5; }), 'The sun never gets to its hour');
+      const sun = await page.evaluate(() => {
+        const { x, y, width } = document.querySelector('[data-disc]').getBoundingClientRect();
+        for (const dx of [0.5, 0.4, 0.6, 0.3, 0.7]) if (document.elementFromPoint(x + width * dx, y + 30)?.closest('[data-disc]')) return { x: x + width * dx, y: y + 30 };
+      });
+      need(sun, 'The sun cannot be reached at noon');
+      if (!sun) return;
+      const was = await value('[data-rays]', '--turn');
+      await page.mouse.move(sun.x, sun.y);
+      await page.mouse.down();
+      await page.mouse.up();
+      // More than it ever turns by itself
+      need(await comes(async () => (await value('[data-rays]', '--turn')) > was + 110, 6000), 'A tap does not spin the sun');
+      need(Math.abs(await value('[data-moon-gear="1"]', '--turn')) > 60, 'The gears in the moon do not turn with it');
+      const hour = async () => Number(await page.getAttribute('[data-knob="hour"]', 'aria-valuenow'));
+      const before = await hour();
+      await page.mouse.down();
+      await page.mouse.move(sun.x + 260, sun.y, { steps: 6 });
+      const moved = await comes(async () => (await hour()) > before + 1.5);
+      need(moved, `Dragging the sun does not move the hour: it was ${before} and is ${await hour()}`);
+      await page.mouse.up();
+    }),
+  // The manual's figures: the auto rickshaw drives, the two users push apart, the dial counts to eight
+  ...[1440, 390].map((width) => () =>
+    visit('', { viewport: { width, height: 860 }, reducedMotion: width < 1000 ? 'reduce' : 'no-preference' }, async (page) => {
+      const see = async (selector) => {
+        await page.evaluate((s) => document.querySelector(s).scrollIntoView({ behavior: 'instant', block: 'center' }), selector);
+        await page.waitForTimeout(width < 1000 ? 300 : 3200);
+      };
+      const read = (selector, name) => page.$eval(selector, (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0, name);
+      await see('[data-road]');
+      // It drives in by itself first. Wait for that to end, then for the drive back; a slow computer takes its time
+      const drives = (far) => page.waitForFunction((far) => { const at = parseFloat(document.querySelector('[data-auto]').style.getPropertyValue('--at')); return far ? at > 20 : at < 1; }, far, { timeout: 15000 }).then(() => true, () => false);
+      await drives(false);
+      const rolled = await read('[data-auto]', '--roll');
+      await page.click('[data-auto]');
+      need(await drives(true), `The auto rickshaw does not drive at ${width}px wide`);
+      need((await read('[data-auto]', '--roll')) !== rolled, 'The auto rickshaw drives without turning its wheels');
+      await see('[data-versus]');
+      const [user, buyer] = [page.locator('[data-puck]').nth(0), page.locator('[data-puck]').nth(1)];
+      const [a, b] = [await user.boundingBox(), await buyer.boundingBox()];
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      const coil = await read('[data-spring]', '--sl');
+      await page.mouse.down();
+      await page.mouse.move(b.x, a.y + a.height / 2, { steps: 8 });
+      need(await comes(async () => (await read('[data-spring]', '--sl')) < coil * 0.7), 'The spring next to the user does not squash');
+      need(await comes(async () => (await buyer.boundingBox()).x > b.x + 5), 'The buyer does not back away from the user');
+      await page.mouse.up();
+      await see('[data-dial]');
+      await page.focus('[data-dial]');
+      await page.keyboard.press('End');
+      need((await page.getAttribute('[data-dial]', 'aria-valuenow')) === '8', 'The dial does not reach eight years');
+      need(await page.$eval('[data-years] li:last-child', (row) => row.classList.contains('on')), 'The dial does not say what year eight is for');
+      const face = await page.locator('[data-dial]').boundingBox();
+      await page.mouse.click(face.x + face.width * 0.85, face.y + face.height / 2);
+      need(await comes(async () => (await page.getAttribute('[data-dial]', 'aria-valuenow')) === '2'), 'Pressing the dial at two does not set it to two');
+      await page.focus('[data-ruler]');
+      await page.keyboard.press('End');
+      need((await page.inputValue('[data-ruler]')) === '100', 'The fader on the ruler does not slide');
+      need(await comes(async () => (await read('[data-ruler-fader]', '--at')) > 0.98), 'The plastic fader does not follow the real one');
+      need((await read('[data-ruler-spring]', '--long')) > (await page.$eval('[data-ruler]', (el) => el.clientWidth)) / 90, 'The spring on the ruler does not stretch');
+    })
+  ),
   // Every key opens its chapter, by mouse and by number
   () =>
     visit('', {}, async (page) => {
@@ -182,6 +291,25 @@ const jobs = [
       await page.waitForFunction(() => Math.abs(document.querySelector('#eight-years').getBoundingClientRect().top) < 60);
       await page.keyboard.press('8');
       await page.waitForURL('**/thinking/');
+    }),
+  // Every key has its cursor's little machine in it. Held, it winds up; let go, it comes back
+  () =>
+    visit('', {}, async (page) => {
+      await page.evaluate(() => document.querySelector('.stage').scrollIntoView({ behavior: 'instant', block: 'end' }));
+      need((await page.locator('[data-key] [data-mech]').count()) === 8, 'A key on the device is empty');
+      // The third one's hub also turns
+      const read = (name) => page.$eval('[data-mech="2"]', (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0, name);
+      await page.evaluate(() => addEventListener('click', (event) => event.preventDefault(), true));
+      const turned = await read('--spin');
+      await page.hover('[data-key="2"]');
+      await page.mouse.down();
+      need(await comes(async () => (await read('--go')) > 0.95), 'Holding a key does not wind up what is in it');
+      await page.mouse.up();
+      need(await comes(async () => Math.abs(await read('--go')) < 0.05), 'What is in a key does not spring back');
+      need(await comes(async () => (await read('--spin')) > turned + 150), 'The hub in the third key does not turn');
+      // And it does it by itself, to be found
+      const fifth = () => page.$eval('[data-mech="4"]', (el) => Math.abs(parseFloat(el.style.getPropertyValue('--go'))));
+      need(await comes(async () => (await fifth()) > 0.4), 'The keys never play by themselves');
     }),
   // The toys do what they say
   () =>
@@ -204,8 +332,9 @@ const jobs = [
       await page.click('text=Yes, all eight');
       need((await page.textContent('.eight .toy__say')).includes('basics of chess'), 'Eight years: a yes gets no answer');
       await page.click('text=Run another ten days');
-      await page.waitForTimeout(4800);
-      need((await page.textContent('.ten .toy__say')).includes('Same deadline'), 'Ten days: the run never ends');
+      // The old answer goes when a run starts, so this is the new one
+      await page.waitForTimeout(400);
+      need(await comes(async () => (await page.textContent('.ten .toy__say')).includes('Same deadline')), 'Ten days: the run never ends');
     }),
   // The same toys for people who asked for less motion
   () =>
@@ -216,7 +345,13 @@ const jobs = [
       need(await page.isVisible('text=4 out of 4.'), 'Whose problem: broken with reduced motion');
     }),
   // An address with nothing at it still shows the site's own page
-  () => visit('404.html', {}, async (page) => need(await page.isVisible('text=1,150 notes'), 'The 404 page lost its joke')),
+  () =>
+    visit('404.html', {}, async (page) => {
+      need(await page.isVisible('text=1,150 notes'), 'The 404 page lost its joke');
+      const beads = await page.locator('[data-beads]').boundingBox();
+      await page.mouse.move(beads.x + beads.width / 2, beads.y + beads.height / 2, { steps: 3 });
+      need(await comes(() => page.$$eval('.bead', (all) => all.some((bead) => Math.abs(parseFloat(bead.style.getPropertyValue('--dx'))) > 5))), 'The beads of the 404 do not move out of the way');
+    }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));
 await browser.close();
