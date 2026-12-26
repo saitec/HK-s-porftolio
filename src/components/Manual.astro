@@ -115,7 +115,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <!-- The hand lights the part of the eight years it points at, in the list under it -->
       <div class="figure dial" data-dial role="slider" tabindex="0" aria-label="Eight years, one mark for each" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
         <Sprite name="dial" w={232} h={232} lazy />
-        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 23.5).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 23.5).toFixed(2)}%`}>{i + 1}</b>)}
+        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 24.8).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 24.8).toFixed(2)}%`}>{i + 1}</b>)}
         <span class="dial__gear"><i><Sprite name="gear-white" w={72} h={72} margin={6} lazy /></i></span>
         <span class="dial__gear dial__gear--small"><i><Sprite name="gear-steel" w={48} h={48} margin={6} lazy /></i></span>
         <span class="dial__hand"><Sprite name="hand" w={20} h={96} margin={24} lazy /></span>
@@ -442,17 +442,17 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
   .dial__gear i {
     position: absolute;
     inset: 0;
-    rotate: var(--turn, 0deg);
   }
 
+  /* It rolls round the big one, always across from the hand, so neither is ever in the other's way */
   .dial__gear--small {
-    left: 44.3%;
-    top: 63.7%;
+    left: calc(50% - sin(var(--turn, 0deg)) * 14.8%);
+    top: calc(50% + cos(var(--turn, 0deg)) * 14.8%);
     width: 13%;
   }
 
   .dial__gear--small i {
-    rotate: calc(var(--turn, 0deg) * -1.538 + 7deg);
+    rotate: calc(var(--turn, 0deg) * 2.538 + 7deg);
   }
 
   .dial__hand {

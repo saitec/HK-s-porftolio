@@ -275,8 +275,8 @@ def auto():
     cutout(body.difference(arches).buffer(-2), 4, plastic('clear', .5), (0, 0), 1, 1)
     green = body.intersection(low).difference(arches).buffer(-1.5).buffer(1.5, 8); puff(green, tray(.38, 10, 30), plastic('lime', .4), (0, 0), 4, .25)
     top = body.difference(low).difference(unary_union([door, window])).buffer(-.8); puff(max(getattr(top, 'geoms', [top]), key=lambda g: g.area), tray(.38, 10, 30), plastic('yellow', .36), (0, 0), 4, .25)
-    top_ = lambda x: 32.5 + 11 * abs((x - 191) / 97) ** 2.4
-    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 4) for x in xs[::-1]]).buffer(4, 24); loft('roof', even(roof, 600), [(0, 0), (0, 5)] + arc(0, 5, 3.4, 12, 'v', 10), plastic('yellow', .3), (0, 0), 35)  # above the walls, or it runs through them
+    top_ = lambda x: 35 + 9 * abs((x - 191) / 97) ** 2.4
+    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 4) for x in xs[::-1]]).buffer(4, 24); loft('roof', even(roof, 600), [(0, 0), (0, 5)] + arc(0, 5, 3.4, 12, 'v', 10), plastic('yellow', .28, bump=False), (0, 0), 35)  # above the walls, or it runs through them
     tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(105.4, 158), 12)], 2.6, steel())
     # the seat, the handlebar, the spring under the front, the motor in the back
     seat = at([(148, 154), (148, 134), (186, 134), (186, 92), (196, 92), (196, 154)]).buffer(-3).buffer(3, 12); cutout(seat, 16, white(), (0, 0), 5, 2.4)
@@ -300,10 +300,12 @@ bake('road', 330, 8, lambda: (rod(-160, 0, 160, 0, 5, 2.6, steel()), [rod(s * 16
 for c in ('clear', 'aqua'): bake(f'puck-{c}', 112, 112, lambda c=c: (loft('puck', disc(56, 160), tray(.5, 5, 30), plastic(c, .36)), cutout(Point(0, 0).buffer(24.4, 64).difference(Point(0, 0).buffer(22.6, 64)), 6, plastic(c, .36), (0, 0), 4, .8)))
 def equals():
     for y in (13, -13): loft('bar', rrect(70, 14, 6.6), [(0, 0), (0, 9)] + arc(0, 9, 3, 14, 'v') + [(4.4, 13)] + arc(4.4, 13, 5.4, 9, 'h', 3), plastic('orange', .22), (0, y)); [screw(s * 26, y, 3.6, 10) for s in (-1, 1)]
+    for o in bpy.context.scene.objects:
+        if o.name.startswith(('screw', 'cup')): o.visible_shadow = False
 bake('equals', 72, 42, equals, 30)
 bake('slash', 14, 84, lambda: (loft('slash', rrect(12, 82, 5.8), [(0, 0), (0, 7)] + arc(0, 7, 3, 11, 'v'), steel(), (0, 0), 20),), 30)
 def dial():
-    loft('dial', disc(116, 900), tray(.8, 5, 36), plastic('pink', .34))
+    loft('dial', disc(116, 900), tray(.8, 5, 36), plastic('pink', .34, bump=False))
     # Moulded into the floor, like the arrow's: a ring, and a rib from it to every year
     p = plastic('pink', .3); puff(Point(0, 0).buffer(38, 96).difference(Point(0, 0).buffer(34.6, 96)), [(0, 0), (.3, 5)] + arc(.3, 5, 1.7, 8, 'v'), p, (0, 0), 4, .3)
     for i in range(8):
@@ -311,7 +313,7 @@ def dial():
     for i in range(48):
         a = math.pi * 2 * i / 48; big = i % 6 == 0; r0, r1 = (68, 82) if big else (76, 82)
         rod(r0 * math.sin(a), r0 * math.cos(a), r1 * math.sin(a), r1 * math.cos(a), 7, 1.9 if big else .9, white() if big else steel())
-    for x, y, r in ((0, 0, 20), (-11, -27, 7.4)): ghost(loft('shade', disc(r), [(0, 0), (0, 5)], white(), (x, y), 5))
+    ghost(loft('shade', disc(20), [(0, 0), (0, 5)], white(), (0, 0), 5))
 bake('dial', 232, 232, dial, fine=2)
 bake('screw', 14, 14, lambda: screw(0, 0, 6, 0, 24), 6)
 bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-4.6, -20), (4.6, -20), (1.7, 30), (-1.7, 30)]).buffer(2, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)

@@ -64,7 +64,9 @@ async function make(source: string, W: number, H: number, slice: number[], width
   const [iw, ih] = [image.naturalWidth, image.naturalHeight];
   const from = { x: [0, slice[3], iw - slice[1], iw], y: [0, slice[0], ih - slice[2], ih] };
   const edge = (x: number) => Math.round(real(x) * fit);
-  const to = { x: [0, edge(width[3]), W - edge(width[1]), W], y: [0, edge(width[0]), H - edge(width[2]), H] };
+  // Rounding can make the two ends a pixel too long for the whole. They may touch, not overlap
+  const cut = (all: number, a: number, b: number) => [0, a, Math.max(a, all - b), all];
+  const to = { x: cut(W, edge(width[3]), edge(width[1])), y: cut(H, edge(width[0]), edge(width[2])) };
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 3; j++) {
       const [sw, sh, w, h] = [from.x[i + 1] - from.x[i], from.y[j + 1] - from.y[j], to.x[i + 1] - to.x[i], to.y[j + 1] - to.y[j]];

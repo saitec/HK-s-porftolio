@@ -10,7 +10,7 @@ const PROBLEMS = [
   { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: 0, color: 'aqua' },
   { text: "Customers aren't biting. Sales is out of ideas.", back: "that's your problem", tilt: 0, color: 'yellow' },
   { text: "Demo's tomorrow. There are no slides. Marketing is slammed.", back: "that's still your problem", tilt: 0, color: 'lime' },
-  { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 0, color: 'aqua' },
+  { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 0, color: 'clear' },
 ];
 const DESKS = [
   { id: 'eng', name: 'Engineering' },
@@ -99,7 +99,7 @@ export default function WhoseProblem(machines) {
             </button>
           </div>
         ) : (
-          <div key={at} ref={note} className="whose__note" style={{ '--pic': `url(/toys/pill-${problem.color}.webp)`, transform: `rotate(${problem.tilt}deg)` }}>
+          <div key={at} ref={note} className="whose__note" data-color={problem.color} style={{ '--pic': `url(/toys/pill-${problem.color}.webp)`, transform: `rotate(${problem.tilt}deg)` }}>
             {problem.text}
           </div>
         )}

@@ -147,6 +147,11 @@
   line-height: 1.25;
 }
 
+/* Nobody's: no colour at all */
+.whose__note[data-color='clear'] {
+  color: #fff;
+}
+
 .whose__end {
   display: grid;
   justify-items: center;
@@ -377,15 +382,21 @@
   background: var(--glass);
 }
 
+/* What sticks out of the slot is cut off. Its shadow may fall outside */
+.two__bars dd span {
+  position: absolute;
+  inset: 4px;
+  clip-path: inset(-9px 0 -13px round 5px);
+}
+
+/* One long bar, pushed in from the left as far as the reading says */
 .two__bars dd i {
   position: absolute;
-  inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) * var(--at));
-  /* It may swing past, not through the end of the slot */
-  max-width: calc(100% - 8px);
+  inset: 0;
   border: 0 solid transparent;
   border-image: url('/toys/pill-lime.webp') 136 112 112 136 fill / 26px 21px 21px 26px / 13px stretch;
-  transition: width 420ms var(--spring);
+  translate: calc((var(--at) - 1) * 100%) 0;
+  transition: translate 420ms var(--spring);
 }
 
 .two__bars dd[data-b] i {

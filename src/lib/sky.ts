@@ -50,7 +50,7 @@ export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
         const give = 1 / (1 + Math.hypot(dx, dy) / 340);
         x.to(dx * give);
         y.to(dy * give);
-        tilt.to(Math.max(-9, Math.min(9, (dx - last) * 0.9)));
+        tilt.to(Math.max(-5, Math.min(5, (dx - last) * 0.9)));
         turn((dx - last) * 2.2);
         if (Math.abs(dy) > 4) bounce(dy > 0 ? -0.35 : 0.35);
         last = dx;
