@@ -223,6 +223,11 @@ const jobs = [
       need(sun, 'The sun cannot be reached at noon');
       if (!sun) return;
       const was = await value('[data-rays]', '--turn');
+      await page.evaluate(() => {
+        window.presses = [];
+        for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'scroll'])
+          addEventListener(kind, (event) => presses.push(`${Math.round(performance.now())} ${kind} on ${event.target.className ?? 'page'} at ${event.clientX},${event.clientY} scrolled ${Math.round(scrollY)}`), true);
+      });
       await page.mouse.move(sun.x, sun.y);
       await page.mouse.down();
       await page.mouse.up();
@@ -234,7 +239,7 @@ const jobs = [
       await page.mouse.down();
       await page.mouse.move(sun.x + 260, sun.y, { steps: 6 });
       const moved = await comes(async () => (await hour()) > before + 1.5);
-      need(moved, `Dragging the sun does not move the hour: it was ${before} and is ${await hour()}`);
+      need(moved, `Dragging the sun does not move the hour: it was ${before} and is ${await hour()}. Aimed at ${JSON.stringify(sun)}, sun at ${await disc()}. ${(await page.evaluate(() => presses)).slice(0, 25).join('; ')}`);
       await page.mouse.up();
     }),
   // The manual's figures: the auto rickshaw drives, the two users push apart, the dial counts to eight
