@@ -140,7 +140,7 @@ def fan():
     for i in range(4):
         a = math.pi / 2 * i; blade = [(6, -3), (15, -11), (26, -9), (28, 0), (24, 6), (14, 5), (6, 3)]
         q = Polygon(blade).buffer(3).buffer(-1.5); c = np.array(q.exterior.coords)[:-1]; c = c if q.exterior.is_ccw else c[::-1]
-        loft('blade', c @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]), [(0, 0), (0, 6), (1.2, 7.5)], p, (0, 0), 15)
+        loft('blade', c @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]), [(0, 0), (0, 4)] + arc(0, 4, 1.6, 7.5, 'v', 8), p, (0, 0), 15)
     screw(0, 0, 8, 22, 45)
 def clockwheel():
     gear(0, 0, 33, 16, white(), 6, 7)
@@ -165,6 +165,8 @@ def cam():
 part('m-cam', 44, 36, cam)
 part('m-red', 14, 16, lambda: loft('red', rrect(13, 15, 3), [(0, 0), (0, 12)] + arc(0, 12, 2.6, 15, 'v', 5), solid('red'), (0, 0), 3))
 part('m-coil', 30, 14, lambda: coil(-14, 0, 14, 0, 9, 5.4, 8, 1.05, steel()))
+part('sleeve', 14, 44, lambda: loft('sleeve', rrect(13, 43, 4.4), [(0, 0), (0, 14)] + arc(0, 14, 4.4, 20, 'v', 8), white(), (0, 0), 3))
+part('plate', 6, 20, lambda: loft('plate', rrect(5, 19, 2), [(0, 0), (0, 12)] + arc(0, 12, 1.6, 14, 'v', 5), white(), (0, 0), 3))
 part('m-collar', 12, 20, lambda: loft('collar', rrect(11, 19, 3), [(0, 0), (0, 12)] + arc(0, 12, 2.4, 15, 'v', 5), white(), (0, 0), 3))
 part('m-hub', 30, 30, lambda: (cutout(Point(0, 0).buffer(13.6, 64), 14, steel(True), (0, 0), 6, 1.6),))
 def lever():
@@ -183,8 +185,8 @@ def play():
     cutout(Polygon([(-6, 9), (10, 0), (-6, -9)]).buffer(-1).buffer(2.4, 12), 5, white(), (0, 0), 18, 1.4)
 part('m-play', 78, 46, play)
 part('ball', 14, 14, lambda: loft('ball', disc(6.4, 48), [(6.2, -6.4)] + arc(6.2, -6.4, 0, 0, 'h', 8)[::1] + arc(0, 0, 6.2, 6.4, 'v', 10), steel(), (0, 0), 7))
-# What stays still behind three of the machines, for the desks in "Whose problem is it?"
-for i in (0, 1, 4): part(f'm-back-{i}', 80, 44, lambda i=i: mech(i, 1))
+# What stays still behind the machines, for the little row of keys and the desks in "Whose problem is it?"
+for i in range(5): part(f'm-back-{i}', 80, 44, lambda i=i: mech(i, 1))
 
 # ---------------------------------------------------------------- the sky. What moves is a picture of its own (Sky.astro puts them together)
 def even(poly, n):
@@ -203,15 +205,11 @@ def cloud(lobes, inside, w, soft=30):
 def rain(at):
     X, Y = at(172, 126); rod(X - 86, Y, X + 86, Y, 13, 3.4, steel())
     for s in (-1, 1): rod(X + s * 88, Y, X + s * 80, Y, 13, 5, white())
-    for x, y in ((136, 146), (292, 74)): screw(*at(x, y), 8, 5)
-    p = plastic('clear', .5)
-    for x, y, w, h in ((172, 60, 110, 3), (100, 96, 3, 40), (245, 96, 3, 40)): loft('rib', rrect(w, h, 1.4), [(0, 0), (.4, 8), (1, 9)], p, at(x, y), 4)
+    for x, y in ((136, 146), (278, 84)): screw(*at(x, y), 8, 5)
 GEARS = ((150, 92, 34, 20, 4), (203, 78, 22, 13, 0))
 def vane(at):
     for x, y, r, _, _ in GEARS: ghost(loft('shade', disc(r * .92), [(0, 0), (0, 8)], white(), at(x, y), 7)); loft('post', disc(6), [(0, 0), (0, 10)], steel(), at(x, y), 4)
-    for x, y in ((58, 72), (124, 130)): screw(*at(x, y), 7, 5)
-    p = plastic('clear', .5)
-    for x, y, w, h in ((104, 90, 40, 3), (236, 88, 26, 3)): loft('rib', rrect(w, h, 1.4), [(0, 0), (.4, 8), (1, 9)], p, at(x, y), 4)
+    for x, y in ((58, 72), (110, 119)): screw(*at(x, y), 7, 5)
 def small(at):
     X, Y = at(92, 92); screw(X, Y, 6, 5)
 C = D['clouds']
@@ -261,7 +259,7 @@ def well():
 for c in ('aqua', 'orange', 'purple', 'lime'): bake(f'case-{c}', 240, 240, case(c))
 for c in ('clear', 'aqua', 'orange', 'purple', 'pink', 'lime', 'yellow', 'red'): bake(f'pill-{c}', 120, 60, pill(c), 34)
 bake('well', 120, 60, well, 34)
-bake('bar', 160, 80, lambda: loft('bar', rrect(160, 80, 24), tray(.5, 4, 30), plastic('clear', .5)))
+bake('bar', 160, 62, lambda: loft('bar', rrect(160, 62, 24), tray(.5, 4, 30), plastic('clear', .5)))
 bake('fader', 34, 50, lambda: (loft('fader', rrect(34, 50, 12), [(0, 0), (0, 12)] + arc(0, 12, 4, 17, 'v') + arc(4, 17, 11, 13, 'h'), white()), loft('line', rrect(3.4, 30, 1.6), [(0, 0), (0, 4)], solid('orange'), (0, 0), 12)), 20)
 
 # ---------------------------------------------------------------- the manual's figures
@@ -272,12 +270,12 @@ def auto():
     door = at([(94, 104), (118, 62), (196, 62), (196, 154), (101, 154)]).buffer(-7).buffer(7, 16); window = at([(214, 62), (268, 62), (279, 78), (284, 116), (214, 116)]).buffer(-7).buffer(7, 16)
     arches = unary_union([Point(*P(78, 188)).buffer(27, 32), Point(*P(256, 188)).buffer(29, 32)])
     low = unary_union([at([(40, 100), (92, 100), (99, 156), (99, 200), (40, 200)]), at([(90, 154), (330, 154), (330, 200), (90, 200)]), at([(204, 128), (330, 128), (330, 200), (204, 200)])])
-    cutout(body.difference(arches), 4, plastic('clear', .5), (0, 0), 1, 1)
+    cutout(body.difference(arches).buffer(-2), 4, plastic('clear', .5), (0, 0), 1, 1)
     green = body.intersection(low).difference(arches).buffer(-1.5).buffer(1.5, 8); puff(green, tray(.38, 10, 30), plastic('lime', .4), (0, 0), 4, .25)
     top = body.difference(low).difference(unary_union([door, window])).buffer(-.8); puff(max(getattr(top, 'geoms', [top]), key=lambda g: g.area), tray(.38, 10, 30), plastic('yellow', .36), (0, 0), 4, .25)
     top_ = lambda x: 27 + 15 * abs((x - 191) / 97) ** 2.4
-    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 4) for x in xs[::-1]]).buffer(4, 24); puff(roof, [(0, 0), (.2, 5)] + arc(.2, 5, 3.4, 12, 'v', 10), plastic('yellow', .3), (0, 0), 35, .2)  # above the walls, or it runs through them
-    tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(106, 144), 12)], 2.6, steel())
+    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 4) for x in xs[::-1]]).buffer(4, 24); loft('roof', even(roof, 600), [(0, 0), (0, 5)] + arc(0, 5, 3.4, 12, 'v', 10), plastic('yellow', .3), (0, 0), 35)  # above the walls, or it runs through them
+    tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(105.6, 153), 12)], 2.6, steel())
     # the seat, the handlebar, the spring under the front, the motor in the back
     seat = at([(148, 154), (148, 134), (186, 134), (186, 92), (196, 92), (196, 154)]).buffer(-3).buffer(3, 12); cutout(seat, 16, white(), (0, 0), 5, 2.4)
     tube('bar', [(*P(103, 128), 18), (*P(112, 116), 20), (*P(130, 112), 20)], 2.2, steel()); rod(*P(122, 113.5), *P(134, 111.4), 20, 3.6, black())
@@ -312,7 +310,7 @@ def dial():
         a = math.pi * 2 * i / 48; big = i % 6 == 0; r0, r1 = (68, 82) if big else (76, 82)
         rod(r0 * math.sin(a), r0 * math.cos(a), r1 * math.sin(a), r1 * math.cos(a), 7, 1.9 if big else .9, white() if big else steel())
     for x, y, r in ((0, 0, 20), (-11, -27, 7.4)): ghost(loft('shade', disc(r), [(0, 0), (0, 5)], white(), (x, y), 5))
-bake('dial', 232, 232, dial)
+bake('dial', 232, 232, dial, fine=2)
 bake('screw', 14, 14, lambda: screw(0, 0, 6, 0, 24), 6)
 bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-7, -20), (7, -20), (3.4, 29), (-3.4, 29)]).buffer(2.4, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
 def ruler():
@@ -320,4 +318,4 @@ def ruler():
     for i in range(37): rod(-162 + i * 9, -9, -162 + i * 9, 1 if i % 6 == 0 else -4, 6, 1.3 if i % 6 == 0 else .7, p if i % 6 == 0 else steel())
     rod(-166, 8, 166, 8, 9, 2.4, steel()); [loft('cap', rrect(9, 18, 3), [(0, 0), (0, 13)] + arc(0, 13, 2.4, 16, 'v', 5), white(), (x * 166, 8), 3) for x in (-1, 1)]
 bake('ruler', 380, 58, ruler)
-for name, col in (('dot', 'orange'), ('dot-clear', 'clear')): bake(name, 40, 40, lambda col=col: loft('dot', disc(20, 96), [(0, 0), (0, 8)] + arc(0, 8, 3, 13, 'v') + [(4.6, 13)] + arc(4.6, 13, 7, 9, 'h', 4), plastic(col, .22 if col != 'clear' else .4), (0, 0), 2), 26)
+for name, col in (('dot', 'orange'), ('dot-white', 'white')): bake(name, 40, 40, lambda col=col: loft('dot', disc(20, 96), [(0, 0), (0, 8)] + arc(0, 8, 3, 13, 'v') + [(4.6, 13)] + arc(4.6, 13, 7, 9, 'h', 4), plastic(col, .22) if col != 'white' else white(), (0, 0), 2), 26)

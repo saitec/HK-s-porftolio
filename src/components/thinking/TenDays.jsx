@@ -99,7 +99,7 @@ export default function TenDays() {
         <path d={pathTo(STEADY, t)} className="ten__shine" />
         <path d={pathTo(values, t)} className="ten__line" />
         <path d={pathTo(values, t)} className="ten__shine" />
-        <image href="/toys/dot-clear.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
+        <image href="/toys/dot-white.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
         <image href="/toys/dot.webp" x={X(t) - BEAD / 2} y={Y(valueAt(values, t)) - BEAD / 2} width={BEAD} height={BEAD} />
       </svg>
       <div className="ten__key" aria-hidden="true">

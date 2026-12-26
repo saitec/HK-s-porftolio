@@ -19,7 +19,7 @@ const IDEAS = ['product management', 'the violin', 'pottery', 'a startup', 'sour
 
 /** How long the spring is with the ball sitting on it, and where that puts the ball */
 const REST = 24;
-const SEAT = 11;
+const SEAT = 13;
 
 /** Eight years to roll along. A yes lets the ball go; a no sends it home */
 function useTrack(answer) {
@@ -34,7 +34,8 @@ function useTrack(answer) {
       // It sits on the spring, or it's on its way
       const seat = SEAT + REST + push.spring.x;
       ball.style.setProperty('--x', `${Math.max(seat, seat + (end - seat) * roll.spring.x).toFixed(2)}px`);
-      draw(REST + push.spring.x);
+      draw(REST - 4 + push.spring.x);
+      track.current.style.setProperty('--plate', `${(seat - 6).toFixed(2)}px`);
     };
     let ready = false;
     const show = () => ready && place();
@@ -100,7 +101,19 @@ export default function EightYears() {
         {STAGES.map((stage) => (
           <i key={stage.from} style={{ '--pic': `url(/toys/pill-${stage.color}.webp)` }} />
         ))}
+        <span className="is-mount">
+          <img className="sprite" src="/toys/m-collar.webp" alt="" style={{ '--m': 0.5, '--mh': 0.3 }} />
+        </span>
         <canvas />
+        <span className="is-plate">
+          <img className="sprite" src="/toys/plate.webp" alt="" style={{ '--m': 1, '--mh': 0.3 }} />
+        </span>
+        {/* The first two stages end after 2 and 4 of 9 years, with 4px between them */}
+        {['calc((100% - 8px) * 2 / 9 + 2px)', 'calc((100% - 8px) * 4 / 9 + 6px)'].map((at) => (
+          <span key={at} className="is-sleeve" style={{ '--at': at }}>
+            <img className="sprite" src="/toys/sleeve.webp" alt="" style={{ '--m': 0.4286, '--mh': 0.1364 }} />
+          </span>
+        ))}
         <b>
           <img className="sprite" src="/toys/ball.webp" alt="" style={{ '--m': 0.4286 }} />
         </b>

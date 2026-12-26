@@ -194,6 +194,15 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     rotate: var(--turn, 0deg);
   }
 
+  /* White teeth on a white floor need an edge */
+  :is(.wheel, .knob__gear) img {
+    filter: brightness(0.93) drop-shadow(0 0 0.7px rgb(50 40 70 / 0.75));
+  }
+
+  :global([data-theme='dark']) :is(.wheel, .knob__gear) img {
+    filter: none;
+  }
+
   .knob__cap {
     filter: drop-shadow(3px 5px 4px rgb(30 20 50 / 0.42));
   }

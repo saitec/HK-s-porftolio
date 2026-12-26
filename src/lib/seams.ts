@@ -19,11 +19,13 @@ const four = (text: string) => {
   const [t, r = t, b = t, l = r] = text.match(/[\d.]+/g)!.map(Number);
   return [t, r, b, l];
 };
-const mine = new WeakMap<HTMLElement, { url?: string; size?: string }>();
+const mine = new WeakMap<HTMLElement, { url?: string; size?: string; box?: DOMRect }>();
 
 async function join(thing: HTMLElement) {
   const own = mine.get(thing)!;
-  const [wide, high] = [thing.offsetWidth, thing.offsetHeight];
+  // A drawing (svg) has no offsetWidth
+  const box = thing.getBoundingClientRect();
+  const [wide, high] = [thing.offsetWidth || box.width, thing.offsetHeight || box.height];
   if (!wide || !high) return;
   const before = thing.style.borderImage;
   thing.style.borderImage = '';
@@ -69,8 +71,11 @@ function start() {
       const thing = target as HTMLElement;
       const own = mine.get(thing)!;
       clearTimeout(late.get(thing));
-      // While it changes size it's nine pieces again: one picture would stretch, corners and all
-      if (own.url) {
+      // While it grows or shrinks a lot it's nine pieces again: one picture would stretch, corners and all
+      const [box, was] = [thing.getBoundingClientRect(), own.box ?? thing.getBoundingClientRect()];
+      own.box ??= box;
+      if (own.url && Math.max(Math.abs(box.width - was.width), Math.abs(box.height - was.height)) > 20) {
+        own.box = box;
         thing.style.borderImage = '';
         own.size = undefined;
       }

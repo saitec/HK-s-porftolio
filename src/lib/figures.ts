@@ -129,9 +129,9 @@ function versus(pair: HTMLElement, still: boolean) {
     drag(puck, {
       move(dx, dy) {
         // Free to go anywhere, but the last bit towards the other one is hard work
-        const wall = pair.clientWidth * 0.2;
+        const wall = pair.clientWidth * 0.09;
         const near = dx * inward;
-        x.to(near > wall ? inward * (wall + (near - wall) * 0.25) : dx * 0.6);
+        x.to(near > wall ? inward * (wall + (near - wall) * 0.08) : dx * 0.6);
         y.to(dy * 0.5);
         // The other one backs off
         other.x.to(inward * Math.max(0, near - wall * 0.4) * 0.22);
@@ -212,10 +212,17 @@ function ruler(input: HTMLInputElement, still: boolean) {
   const body = input.parentElement!;
   const fader = body.querySelector<HTMLElement>('[data-ruler-fader]')!;
   const spring = body.querySelector<HTMLCanvasElement>('[data-ruler-spring]')!;
-  const draw = coil(spring, 12);
+  const draw = coil(spring, 17);
   let before = Number(input.value) / 100;
   const tip = new Drive(0, 260, 9, (r) => fader.style.setProperty('--tip', r.toFixed(2)), still);
-  const at = new Drive(before, 420, 19, (x) => {
+  const at: Drive = new Drive(before, 420, 19, (x) => {
+    // There's a stop at each end. It knocks against it
+    if (x > 1 || x < 0) {
+      const { spring } = at;
+      spring.x = x = x > 1 ? 1 : 0;
+      tip.to(0, spring.v * 40);
+      spring.v *= -0.3;
+    }
     fader.style.setProperty('--at', x.toFixed(4));
     // It leans the way it's going
     if (Math.abs(x - before) > 0.0005) tip.to(0, (x - before) * 1500);
@@ -239,7 +246,7 @@ function flip(switcher: HTMLElement, still: boolean) {
   const jobs = [...switcher.querySelectorAll<HTMLInputElement>('input')];
   const now = () => (jobs[1].checked ? 1 : 0);
   const key = switcher.querySelector<HTMLElement>('[data-flip-key]')!;
-  const springs = [...switcher.querySelectorAll<HTMLCanvasElement>('[data-flip-spring]')].map((canvas) => coil(canvas, 15));
+  const springs = [...switcher.querySelectorAll<HTMLCanvasElement>('[data-flip-spring]')].map((canvas) => coil(canvas, 22));
   const room = () => switcher.clientWidth / 2 - 6;
   const squash = new Drive(0, 420, 13, (x) => switcher.style.setProperty('--squash', x.toFixed(3)), still);
   const slide: Drive = new Drive(now(), 260, 17, (x) => {

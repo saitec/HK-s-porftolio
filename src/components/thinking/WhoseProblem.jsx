@@ -55,8 +55,10 @@ export default function WhoseProblem(machines) {
       const box = desks.current[id].getBoundingClientRect();
       return [box.left + box.width / 2 - (from.left + from.width / 2), box.top + box.height / 2 - (from.top + from.height / 2)];
     };
-    const [yx, yy] = to('you');
-    const end = `translate(${yx}px, ${yy}px) rotate(${problem.tilt * 3}deg) scale(0.24)`;
+    // Next to the machine in your key, on top of the ones already there
+    const yours = desks.current.you.getBoundingClientRect();
+    const [yx, yy] = [yours.right - 29 - (from.left + from.width / 2), yours.bottom - 26 - piled.length * 14 - (from.top + from.height / 2)];
+    const end = `translate(${yx}px, ${yy}px) rotate(${problem.tilt * 3}deg) scale(0.1)`;
     if (!still) {
       if (desk === 'you') {
         await note.current.animate([{ transform: `rotate(${problem.tilt}deg)` }, { transform: end }], { duration: 460, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' }).finished;
@@ -109,7 +111,7 @@ export default function WhoseProblem(machines) {
         {DESKS.map((desk) => (
           <button key={desk.id} type="button" ref={(el) => (desks.current[desk.id] = el)} className="whose__desk" data-you={desk.id === 'you' || undefined} disabled={done} aria-disabled={busy || undefined} onPointerDown={() => works.current[desk.id]?.press()} onPointerUp={() => works.current[desk.id]?.release()} onPointerLeave={(event) => event.buttons && works.current[desk.id]?.release()} onPointerCancel={() => works.current[desk.id]?.release()} onClick={() => give(desk.id)}>
             <span className="whose__pile" aria-hidden="true">
-              {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--pic': `url(/toys/pill-${p.color}.webp)`, translate: `${(i - 1.5) * 20}px 0` }} />)}
+              {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--pic': `url(/toys/pill-${p.color}.webp)`, translate: `0 ${i * -14}px` }} />)}
             </span>
             {machines[desk.id]}
             <span>{desk.name}</span>

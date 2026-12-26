@@ -57,15 +57,18 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <p>So I moved. My first big thing was one screen to run all our automation. We made it for ourselves. Then customers wanted it too, so we sold it.</p>
     <p>I also like giving demos. I did not see that coming.</p>
     <!-- The two halves are both there to read; the switch lights one -->
-    <fieldset class="flip" data-flip>
-      <legend class="sr-only">Engineer or product manager</legend>
+    <div class="flip" data-flip role="radiogroup" aria-label="Engineer or product manager">
       <label><input type="radio" name="job" class="sr-only" /><b>engineer</b><span>Code gave me instant gratification.</span></label>
       <label><input type="radio" name="job" class="sr-only" checked /><b>product</b><span>Product doesn't do that. You find out if you were right in a few months.</span></label>
       <!-- A spring on each side of the key: one stretches while the other is squashed -->
       {[0, 1].map(() => <canvas class="flip__spring" aria-hidden="true" data-flip-spring></canvas>)}
       {[0, 1].map(() => <span class="flip__wall" aria-hidden="true"><Sprite name="m-collar" w={12} h={20} margin={6} lazy /></span>)}
       <i aria-hidden="true" data-flip-key>{[0, 1, 2, 3].map(() => <b><Sprite name="screw" w={14} h={14} margin={6} lazy /></b>)}</i>
-    </fieldset>
+      <div class="flip__ink" aria-hidden="true">
+        <p><b>engineer</b><span>Code gave me instant gratification.</span></p>
+        <p><b>product</b><span>Product doesn't do that. You find out if you were right in a few months.</span></p>
+      </div>
+    </div>
     <Fragment slot="side">
       <h3>What got harder</h3>
       <p class="under">I was going to say six things</p>
@@ -295,7 +298,8 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     width: 52%;
     aspect-ratio: 1.6;
     translate: -100% -50%;
-    clip-path: polygon(100% 42%, 0 0, 0 100%, 100% 58%);
+    -webkit-mask-image: conic-gradient(from 232deg at 100% 50%, transparent, #000 30deg, #000 46deg, transparent 76deg);
+    mask-image: conic-gradient(from 232deg at 100% 50%, transparent, #000 30deg, #000 46deg, transparent 76deg);
     background: radial-gradient(96% 60% at 100% 50%, #ffb35c, transparent);
     filter: blur(3px);
     opacity: calc(var(--lamp, 0) * 0.55);
@@ -650,24 +654,47 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     line-height: 1.35;
   }
 
-  .flip label {
+  .flip {
+    container-type: inline-size;
+    /* Where the key starts and how wide it is, in the room's own measure */
+    --key: calc(6px + round(var(--flip, 1) * (50cqw - 6px), 1px));
+    --wide: calc(50cqw - 6px);
+  }
+
+  /* The words twice: light in the slot, ink on the key. Each is cut where the other begins */
+  .flip__ink {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    color: var(--ink);
+    clip-path: inset(0 calc(100cqw - var(--key) - var(--wide)) 0 var(--key));
+    pointer-events: none;
+  }
+
+  .flip label:first-of-type > :not(input) {
+    clip-path: inset(0 calc(50cqw - 22px - var(--key)) 0 0);
+  }
+
+  .flip label:last-of-type > :not(input) {
+    clip-path: inset(0 0 0 calc(var(--key) + var(--wide) - 50cqw - 22px));
+  }
+
+  .flip :is(label, .flip__ink p) {
     position: relative;
     z-index: 1;
     display: grid;
     gap: 6px;
     align-content: start;
     padding: 34px 22px 40px;
-    color: #b4b4af;
-    transition: color 160ms;
+    margin: 0;
+    font-size: inherit;
   }
 
-  .flip label:has(:checked) {
-    color: var(--ink);
-  }
-
-  /* Halfway across, half the words are on the key and half aren't */
-  .flip:has(.held) label {
-    color: #fff;
+  .flip label {
+    color: #c9c9c4;
+    cursor: inherit;
   }
 
   .flip label:has(:focus-visible) {
@@ -731,6 +758,15 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
   .flip__wall + .flip__wall {
     left: auto;
     right: 6px;
+  }
+
+  /* Out of sight once the key is over it */
+  .flip :is(.flip__wall, .flip__spring) {
+    opacity: clamp(0, var(--flip, 1) * 7 - 0.2, 1);
+  }
+
+  .flip :is(.flip__wall + .flip__wall, .flip__spring + .flip__spring) {
+    opacity: clamp(0, (1 - var(--flip, 1)) * 7 - 0.2, 1);
   }
 </style>
 

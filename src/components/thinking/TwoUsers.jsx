@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { coil } from '@/lib/coil';
 
 /**
  * Enterprise software has two users: the one who signs and the one who logs in. Slide what you
@@ -54,6 +55,17 @@ export default function TwoUsers() {
   const slider = useRef(null);
   // Someone may have moved it before the page's script was ready
   useEffect(() => setV(+slider.current.value), []);
+  const wire = useRef(null);
+  const draw = useRef(null);
+  useEffect(() => {
+    draw.current ??= coil(wire.current, Math.round(slider.current.clientWidth / 12));
+    // From the stop to the back of the thumb
+    const pull = () => draw.current((slider.current.value / 100) * (slider.current.clientWidth - 34) + 3);
+    pull();
+    const watch = new ResizeObserver(pull);
+    watch.observe(slider.current);
+    return () => watch.disconnect();
+  }, [v]);
   const user = v / 100;
   const buyer = 1 - user;
   const line = SAY.find(([to]) => v < to)[1];
@@ -76,6 +88,12 @@ export default function TwoUsers() {
         </figure>
       </div>
       <label className="two__slide">
+        <canvas ref={wire} aria-hidden="true" />
+        {[0, 1].map((i) => (
+          <i key={i} className="two__stop" aria-hidden="true">
+            <img className="sprite" src="/toys/m-collar.webp" alt="" style={{ '--m': 0.5, '--mh': 0.3 }} />
+          </i>
+        ))}
         <span>big features</span>
         <input ref={slider} type="range" min="0" max="100" value={v} onChange={(e) => setV(+e.target.value)} style={{ '--v': `${v}%` }} aria-label="Who you build for this quarter, from the buyer to the end user" aria-valuetext={line} />
         <span>fewer clicks</span>

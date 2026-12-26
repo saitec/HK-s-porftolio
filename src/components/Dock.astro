@@ -2,6 +2,7 @@
 /** The device's keys again, small, along the foot of the window once the device has scrolled away (lib/device.ts) */
 import { CHAPTERS } from '@/data/chapters';
 import toys from '@/data/toys.json';
+import Mech from '@/components/Mech.astro';
 const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
 ---
 
@@ -10,7 +11,8 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
   {
     CHAPTERS.map(({ id, title }, i) => (
       <a href={`#${id}`} aria-label={title} style={colour(i)} data-colour={toys.colours[i]}>
-        {i + 1}
+        <Mech of={i} alone />
+        <small>{i + 1}</small>
         <i aria-hidden="true" />
         <span aria-hidden="true">{title}</span>
       </a>
@@ -18,6 +20,21 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
   }
   <a href="/thinking/" aria-label="Toys" style="--pic:url(/toys/pill-clear.webp)"><em aria-hidden="true"><img class="sprite" src="/toys/m-play.webp" alt="" style="--m:0.077;--mh:0.13" /></em><span aria-hidden="true">Toys</span></a>
 </nav>
+
+<script>
+  import { mech } from '@/lib/mech';
+  document.querySelectorAll<HTMLElement>('[data-dock] a').forEach((key) => {
+    const machine = key.querySelector<HTMLElement>('[data-mech]');
+    if (machine) {
+      const { press, release } = mech(machine);
+      key.addEventListener('pointerdown', press);
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => key.addEventListener(name, (event) => (name === 'pointerup' || (event as PointerEvent).buttons) && release()));
+    }
+    // You've been there now: its name goes until you come back to it
+    key.addEventListener('click', () => key.classList.add('been'));
+    key.addEventListener('pointerleave', () => key.classList.remove('been'));
+  });
+</script>
 
 <style>
   .dock {
@@ -85,7 +102,7 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
-    transition: scale 260ms var(--spring), translate 260ms var(--spring);
+    transition: translate 260ms var(--spring);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -104,9 +121,9 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     inset: -4px -2px;
   }
 
+  /* Down, never smaller: a stretched picture made smaller shows its joins */
   a:active {
-    scale: 0.92;
-    translate: 0 2px;
+    translate: 0 3px;
     transition-duration: 60ms;
   }
 
@@ -143,12 +160,20 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     scale: 0.88;
   }
 
-  a > span {
+  small {
+    position: absolute;
+    left: 7px;
+    top: 4px;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  a > span[aria-hidden]:last-child {
     display: none;
   }
 
   @media (hover: hover) {
-    a:is(:hover, :focus-visible) > span {
+    a:is(:hover, :focus-visible):not(.been) > span[aria-hidden]:last-child {
       position: absolute;
       bottom: calc(100% + 18px);
       display: block;
