@@ -24,7 +24,8 @@ A static Astro site with React islands. See `README.md` for where things are.
 - Two looks. Light is the paper in the cursors' photo, `#faf9fb`. Dark is solid black. The page itself never gets a gradient. Every colour is a `light-dark()` in `src/styles/global.css`.
 - One typeface, thin and lowercase for headings, and hairlines. `--accent` is orange and is for the one thing that matters.
 - Things you press move on springs. That's `Drive` in `src/lib/cursors/drive.ts`, the same springs the cursors use, and `drag` in `src/lib/drag.ts` for picking things up. Both know about reduced motion.
-- No flat drawings. A new figure is baked too, put in with `Sprite.astro`, and has one small thing to press or pull.
+- No flat drawings, and nothing empty. A new figure is baked too, put in with `Sprite.astro`, has one small thing to press or pull, and a part in it that really works: a coil that squashes, gears that mesh. Next to the cursors it shouldn't look like the cheap one.
+- Things play by themselves now and then, one after the other, every 8 seconds like the cursors. That's `takesTurns` in `src/lib/mech.ts`. Never while somebody holds them, never off screen, never with reduced motion.
 - `public/toys/` is baked, not drawn by hand: change `scripts/oven/bake.py` and run it. `--draft` takes seconds.
 
 ## Tricky parts
@@ -35,7 +36,8 @@ A static Astro site with React islands. See `README.md` for where things are.
 - One machine draws all the cursors. At the top of the page it draws six. Further down it draws the chapter's one and copies it over.
 - `src/data/toys.json` places the device's buttons on the page and in the 3D model. Change it and bake the device again, or they won't match.
 - Parts that turn (gears, wheels, the sun's rays) are baked with `shadow=False` and leave their shadow on what's behind them, so it doesn't turn with them.
-- `src/components/Sky.astro` repeats a few positions from `bake.py` (where the rod and the gears are in a cloud). Change both.
+- `Sky.astro`, `Mech.astro` and `Manual.astro` in `src/components` repeat a few positions from `bake.py` (where a rod, a gear or a coil goes). Change both.
+- White plastic is baked a little under white on purpose. Any lighter and it melts into the light page.
 - A baked picture has 44px of room round it for its shadow (the device has 60, the buttons 34, the fader 20, turning parts 6). `.sprite` and `border-image` take that off again.
 - Each baked picture has real transparency, worked out from one render on white and one on black. So the same file is right in both looks.
 - Buttons and cases stretch with `border-image`. Give them whole-pixel sizes or thin joins show.

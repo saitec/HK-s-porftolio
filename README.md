@@ -39,7 +39,11 @@ It talks as Shreyas, using things he has published. New words in his voice need 
 
 **The device.** The orange knob is the wind. The grey one is the hour. Turn it past six and the lights go out. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them stays at the bottom while you read. Sound is off until you switch it on.
 
-**The sky.** You can pick it up. Pull a cloud and its raindrops swing and its gears turn. Tap the sun and it spins. Drag it and the hour goes with it.
+![The eight keys pressed one by one: a red button squeezes a spring, a collar slides on its rod, a hub turns, a lever swings, a balance wheel rocks, a plus spins, two gears turn](docs/gifs/keys.gif)
+
+**The keys.** Each has the machine from its chapter's cursor in it, small and working. Leave them alone and they take turns.
+
+**The sky.** You can pick it up. Pull a cloud and its raindrops swing and its gears turn. Tap the sun and it spins. The moon has gears in it too. Drag it and the hour goes with it.
 
 **Light and dark.** It always starts light. The sun at the top switches it, and it remembers.
 
@@ -55,7 +59,7 @@ It talks as Shreyas, using things he has published. New words in his voice need 
    ======================================
 ```
 
-**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down.
+**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down. The two users have springs between them. The dial has gears behind its hand.
 
 | Eight years, by hand | User is not equal to buyer |
 |---|---|
@@ -131,6 +135,7 @@ docs/              the pictures in this file, and the tour
 | The list of essays | `src/data/writing.ts` |
 | A toy | `src/components/thinking/` |
 | The colours of the page | the top of `src/styles/global.css` |
+| What's in a key, and how it moves | `src/components/Mech.astro`, `src/lib/mech.ts` |
 | Where the clouds float | `src/components/Sky.astro` |
 | How a cloud or the sun reacts | `src/lib/sky.ts` |
 | What the auto rickshaw, the dial and the two discs do | `src/lib/figures.ts` |
@@ -172,9 +177,9 @@ They act like a visitor. They fail, in one plain sentence, if:
 - a page has an error, a missing file or a dead link
 - anything scrolls sideways, on a small phone, a tablet or a laptop
 - a cursor doesn't draw, or doesn't move when you press it
-- a key on the device opens nothing, a knob doesn't turn, or light and dark don't switch
+- a key on the device opens nothing or has nothing moving in it, a knob doesn't turn, or light and dark don't switch
 - the speaker has any number of holes except 1,150
-- it starts dark, a cloud doesn't spring back, the sun doesn't move the hour, or the auto rickshaw won't drive
+- it starts dark, a cloud or a coil doesn't spring back, the sun doesn't move the hour, or the auto rickshaw won't drive
 - things move by themselves for people who asked for less motion
 
 ## New pictures

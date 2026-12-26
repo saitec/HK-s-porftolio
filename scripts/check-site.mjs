@@ -28,6 +28,14 @@ const root = `http://localhost:${server.address().port}${base}`;
 const problems = [];
 const need = (ok, words) => ok || problems.push(words);
 const browser = await chromium.launch({ args: GRAPHICS });
+/**
+ * Springs play in slow motion on a slow computer (drive.ts), so never sleep and then measure one.
+ * Ask again until it's there, and only give up after a long while.
+ */
+async function comes(test, patience = 20000) {
+  for (const end = Date.now() + patience; Date.now() < end; await new Promise((ok) => setTimeout(ok, 100))) if (await test()) return true;
+  return false;
+}
 /** look: 'dark' for somebody who switched to dark on an earlier visit */
 async function visit(path, { look, ...options }, work) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
@@ -193,11 +201,11 @@ const jobs = [
         await page.mouse.move(at.x, at.y);
         await page.mouse.down();
         await page.mouse.move(at.x + 90, at.y - 10, { steps: 6 });
-        await page.waitForTimeout(500);
-        need((await value(cloud, '--dx')) > 25, 'Pulling a cloud does not move it');
+        need(await comes(async () => (await value(cloud, '--dx')) > 25), 'Pulling a cloud does not move it');
         await page.mouse.up();
-        await page.waitForTimeout(2500);
-        need(Math.abs(await value(cloud, '--dx')) < 2, 'A cloud that was pulled does not come back');
+        // Twice in a row, because it also passes home on the way to the other side
+        const home = async () => Math.abs(await value(cloud, '--dx')) < 2;
+        need(await comes(async () => (await home()) && (await page.waitForTimeout(300), await home())), 'A cloud that was pulled does not come back');
       }
       await page.evaluate(() => document.querySelector('.stage').scrollIntoView({ behavior: 'instant' }));
       await page.focus('[data-knob="hour"]');
@@ -210,11 +218,13 @@ const jobs = [
       });
       need(sun, 'The sun cannot be reached at noon');
       if (!sun) return;
+      const was = await value('[data-rays]', '--turn');
       await page.mouse.move(sun.x, sun.y);
       await page.mouse.down();
       await page.mouse.up();
-      await page.waitForTimeout(700);
-      need((await value('[data-rays]', '--turn')) > 60, 'A tap does not spin the sun');
+      // More than it ever turns by itself
+      need(await comes(async () => (await value('[data-rays]', '--turn')) > was + 110, 6000), 'A tap does not spin the sun');
+      need(Math.abs(await value('[data-moon-gear="1"]', '--turn')) > 60, 'The gears in the moon do not turn with it');
       const before = Number(await page.getAttribute('[data-knob="hour"]', 'aria-valuenow'));
       await page.mouse.down();
       await page.mouse.move(sun.x + 260, sun.y, { steps: 6 });
@@ -241,10 +251,11 @@ const jobs = [
       const [user, buyer] = [page.locator('[data-puck]').nth(0), page.locator('[data-puck]').nth(1)];
       const [a, b] = [await user.boundingBox(), await buyer.boundingBox()];
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      const coil = await read('[data-spring]', '--sl');
       await page.mouse.down();
       await page.mouse.move(b.x, a.y + a.height / 2, { steps: 8 });
-      await page.waitForTimeout(700);
-      need((await buyer.boundingBox()).x > b.x + 5, 'The buyer does not back away from the user');
+      need(await comes(async () => (await read('[data-spring]', '--sl')) < coil * 0.7), 'The spring next to the user does not squash');
+      need(await comes(async () => (await buyer.boundingBox()).x > b.x + 5), 'The buyer does not back away from the user');
       await page.mouse.up();
       await see('[data-dial]');
       await page.focus('[data-dial]');
@@ -257,6 +268,8 @@ const jobs = [
       await page.focus('[data-ruler]');
       await page.keyboard.press('End');
       need((await page.inputValue('[data-ruler]')) === '100', 'The fader on the ruler does not slide');
+      need(await comes(async () => (await read('[data-ruler-fader]', '--at')) > 0.98), 'The plastic fader does not follow the real one');
+      need((await read('[data-ruler-spring]', '--long')) > (await page.$eval('[data-ruler]', (el) => el.clientWidth)) / 90, 'The spring on the ruler does not stretch');
     })
   ),
   // Every key opens its chapter, by mouse and by number
@@ -272,6 +285,25 @@ const jobs = [
       await page.waitForFunction(() => Math.abs(document.querySelector('#eight-years').getBoundingClientRect().top) < 60);
       await page.keyboard.press('8');
       await page.waitForURL('**/thinking/');
+    }),
+  // Every key has its cursor's little machine in it. Held, it winds up; let go, it comes back
+  () =>
+    visit('', {}, async (page) => {
+      await page.evaluate(() => document.querySelector('.stage').scrollIntoView({ behavior: 'instant', block: 'end' }));
+      need((await page.locator('[data-key] [data-mech]').count()) === 8, 'A key on the device is empty');
+      // The third one's hub also turns
+      const read = (name) => page.$eval('[data-mech="2"]', (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0, name);
+      await page.evaluate(() => addEventListener('click', (event) => event.preventDefault(), true));
+      const turned = await read('--spin');
+      await page.hover('[data-key="2"]');
+      await page.mouse.down();
+      need(await comes(async () => (await read('--go')) > 0.95), 'Holding a key does not wind up what is in it');
+      await page.mouse.up();
+      need(await comes(async () => Math.abs(await read('--go')) < 0.05), 'What is in a key does not spring back');
+      need(await comes(async () => (await read('--spin')) > turned + 150), 'The hub in the third key does not turn');
+      // And it does it by itself, to be found
+      const fifth = () => page.$eval('[data-mech="4"]', (el) => Math.abs(parseFloat(el.style.getPropertyValue('--go'))));
+      need(await comes(async () => (await fifth()) > 0.4), 'The keys never play by themselves');
     }),
   // The toys do what they say
   () =>
@@ -294,8 +326,9 @@ const jobs = [
       await page.click('text=Yes, all eight');
       need((await page.textContent('.eight .toy__say')).includes('basics of chess'), 'Eight years: a yes gets no answer');
       await page.click('text=Run another ten days');
-      await page.waitForTimeout(4800);
-      need((await page.textContent('.ten .toy__say')).includes('Same deadline'), 'Ten days: the run never ends');
+      // The old answer goes when a run starts, so this is the new one
+      await page.waitForTimeout(400);
+      need(await comes(async () => (await page.textContent('.ten .toy__say')).includes('Same deadline')), 'Ten days: the run never ends');
     }),
   // The same toys for people who asked for less motion
   () =>
@@ -311,8 +344,7 @@ const jobs = [
       need(await page.isVisible('text=1,150 notes'), 'The 404 page lost its joke');
       const beads = await page.locator('[data-beads]').boundingBox();
       await page.mouse.move(beads.x + beads.width / 2, beads.y + beads.height / 2, { steps: 3 });
-      await page.waitForTimeout(500);
-      need(await page.$$eval('.bead', (all) => all.some((bead) => Math.abs(parseFloat(bead.style.getPropertyValue('--dx'))) > 5)), 'The beads of the 404 do not move out of the way');
+      need(await comes(() => page.$$eval('.bead', (all) => all.some((bead) => Math.abs(parseFloat(bead.style.getPropertyValue('--dx'))) > 5))), 'The beads of the 404 do not move out of the way');
     }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));

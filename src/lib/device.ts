@@ -7,6 +7,7 @@ import { CHAPTERS } from '@/data/chapters';
 import { Drive } from './cursors/drive';
 import { skyAt } from './light';
 import { textWidth, write, type Plot } from './pixels';
+import { mech, takesTurns } from './mech';
 import { startSky } from './sky';
 import { isDark, onTheme, setTheme } from './theme';
 
@@ -152,21 +153,36 @@ export function start() {
       lift.to(1);
     });
     key.addEventListener('focus', () => key.matches(':focus-visible') && say(key.dataset.title!));
-    key.addEventListener('pointerdown', () => down.to(1));
-    for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, () => down.to(0));
+    const machine = mech(key.querySelector<HTMLElement>('[data-mech]')!);
+    let held = false;
+    const press = () => {
+      held = true;
+      down.to(1);
+      machine.press();
+    };
+    const release = () => {
+      if (!held) return;
+      held = false;
+      down.to(0, -9);
+      machine.release();
+    };
+    key.addEventListener('pointerdown', press);
+    for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, release);
+    // One after the other, left to right, when nobody is pressing anything
+    takesTurns(key, 1.4 + at * 0.24, machine.play);
     key.addEventListener('pointerleave', () => lift.to(0));
     key.addEventListener('click', () => {
       say(key.dataset.title!);
       beep(SCALE[at]);
     });
-    return { key, down };
+    return { key, press, release };
   });
   // 1 to 8 on a keyboard press the same keys, unless someone is typing or holding a modifier
   addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !/^[1-8]$/.test(event.key)) return;
-    const { key, down } = caps[Number(event.key) - 1];
-    down.to(1);
-    setTimeout(() => down.to(0), 140);
+    const { key, press, release } = caps[Number(event.key) - 1];
+    press();
+    setTimeout(release, 140);
     key.click();
   });
 

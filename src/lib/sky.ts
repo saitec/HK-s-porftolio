@@ -5,6 +5,7 @@
  */
 import { Drive } from './cursors/drive';
 import { calm, drag } from './drag';
+import { takesTurns } from './mech';
 
 interface Sky {
   /** Where the sun is, 0 (rising) to 1 (setting), and moving it there */
@@ -15,6 +16,7 @@ interface Sky {
 
 export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
   const still = calm();
+  let turns = 0;
   const rains: { bounce(push: number): void; lean(degrees: number): void }[] = [];
 
   for (const cloud of stage.querySelectorAll<HTMLElement>('[data-cloud]')) {
@@ -62,6 +64,15 @@ export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
         beep(drops.length ? 7 : gears.length ? 4 : 9);
       },
     });
+    // Shrugs, and the rain shakes
+    takesTurns(body, 0.5 + rains.length * 0.9 + turns++ * 0.55, () => {
+      y.to(5);
+      setTimeout(() => {
+        y.to(0, -90);
+        bounce(5.5);
+        turn(72);
+      }, 260);
+    });
     body.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'touch' || event.buttons) return;
       y.to(0, 60);
@@ -74,12 +85,23 @@ export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
   const sun = stage.querySelector<HTMLElement>('[data-sun]')!;
   const rays = sun.querySelector<HTMLElement>('[data-rays]')!;
   const cog = sun.querySelector<HTMLElement>('[data-cog]')!;
+  const clockwork = [...sun.querySelectorAll<HTMLElement>('[data-moon-gear]')];
   let angle = 0;
   const wheel = new Drive(0, 46, 7, (r) => {
     rays.style.setProperty('--turn', `${r.toFixed(2)}deg`);
     cog.style.setProperty('--turn', `${(-r * 2).toFixed(2)}deg`);
+    clockwork.forEach((gear) => gear.style.setProperty('--turn', `${(r * Number(gear.dataset.moonGear) + (gear.dataset.moonGear === '1' ? 0 : 9)).toFixed(2)}deg`));
   }, still);
   const squash = new Drive(0, 420, 16, (s) => sun.style.setProperty('--squash', s.toFixed(3)), still);
+  // Winds back a little, then a whole ray and more
+  takesTurns(disc, 6.6, () => {
+    squash.to(1);
+    wheel.to(angle - 16);
+    setTimeout(() => {
+      squash.to(0, -4);
+      wheel.to((angle += 72), 260);
+    }, 320);
+  });
   let from = 0;
   let was = 0;
   drag(disc, {

@@ -4,6 +4,7 @@
  */
 import { Drive } from './cursors/drive';
 import { calm, drag } from './drag';
+import { takesTurns } from './mech';
 
 const beep = (step: number) => dispatchEvent(new CustomEvent('beep', { detail: step }));
 /** Runs once, when the thing is first properly on screen */
@@ -76,11 +77,51 @@ function rickshaw(road: HTMLElement, still: boolean) {
 function versus(pair: HTMLElement, still: boolean) {
   const sign = pair.querySelector<HTMLElement>('[data-sign]')!;
   const jolt = new Drive(0, 300, 8, (x) => sign.style.setProperty('--jolt', x.toFixed(3)), still);
-  const pucks = [...pair.querySelectorAll<HTMLElement>('[data-puck]')].map((puck) => ({
-    puck,
-    x: new Drive(0, 190, 11, (x) => puck.style.setProperty('--dx', `${x.toFixed(2)}px`), still),
-    y: new Drive(0, 190, 11, (y) => puck.style.setProperty('--dy', `${y.toFixed(2)}px`), still),
-  }));
+  // The springs go from the edge of a puck to the sign, wherever the puck is
+  const coils = [...pair.querySelectorAll<HTMLElement>('[data-spring]')];
+  const stretch = () => {
+    const [wide, middle] = [pair.clientWidth, pair.clientHeight / 2];
+    if (!wide) return;
+    pucks.forEach(({ x, y }, i) => {
+      const inward = i ? -1 : 1;
+      const from = [(i ? 0.8525 : 0.1475) * wide + x.spring.x, middle + y.spring.x];
+      const to = [(0.5 - inward * 0.098) * wide, middle];
+      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+      const far = Math.hypot(dx, dy) || 1;
+      const edge = 0.143 * wide;
+      // Pushed past the end it's as short as it gets
+      const long = Math.max(7, far - edge);
+      const { style } = coils[i];
+      style.setProperty('--sx', `${(to[0] - (dx / far) * long).toFixed(2)}px`);
+      style.setProperty('--sy', `${(to[1] - (dy / far) * long).toFixed(2)}px`);
+      style.setProperty('--sr', `${Math.atan2(dy, dx).toFixed(4)}rad`);
+      style.setProperty('--sl', (long / 72).toFixed(4));
+    });
+  };
+  const pucks: { puck: HTMLElement; x: Drive; y: Drive }[] = [];
+  const found = [...pair.querySelectorAll<HTMLElement>('[data-puck]')];
+  for (const [i, puck] of found.entries()) {
+    const ball = new Drive(0, 34, 2.1, (r) => puck.style.setProperty('--ball', `${r.toFixed(2)}deg`), still);
+    let was = 0;
+    const x = new Drive(0, 190, 11, (x) => {
+      puck.style.setProperty('--dx', `${x.toFixed(2)}px`);
+      if (Math.abs(x - was) > 0.05) ball.to(0, (x - was) * 22);
+      was = x;
+      stretch();
+    }, still);
+    const y = new Drive(0, 190, 11, (y) => {
+      puck.style.setProperty('--dy', `${y.toFixed(2)}px`);
+      stretch();
+    }, still);
+    pucks.push({ puck, x, y });
+    // Backs off to look, thinks better of it. Never while somebody has hold of either
+    takesTurns(pair, 3.2 + i * 0.5, () => {
+      x.to(i ? 9 : -9);
+      setTimeout(() => x.to(0, i ? -260 : 260), 280);
+      setTimeout(() => !i && jolt.to(0, 9), 340);
+    });
+  }
+  new ResizeObserver(stretch).observe(pair);
   pucks.forEach(({ puck, x, y }, i) => {
     const other = pucks[1 - i];
     const inward = i ? -1 : 1;
@@ -165,10 +206,60 @@ function dial(face: HTMLElement, still: boolean) {
   });
 }
 
+function ruler(input: HTMLInputElement, still: boolean) {
+  const body = input.parentElement!;
+  const fader = body.querySelector<HTMLElement>('[data-ruler-fader]')!;
+  const coil = body.querySelector<HTMLElement>('[data-ruler-spring]')!;
+  let before = Number(input.value) / 100;
+  const tip = new Drive(0, 260, 9, (r) => fader.style.setProperty('--tip', r.toFixed(2)), still);
+  const at = new Drive(before, 420, 19, (x) => {
+    fader.style.setProperty('--at', x.toFixed(4));
+    // It leans the way it's going
+    if (Math.abs(x - before) > 0.0005) tip.to(0, (x - before) * 1500);
+    before = x;
+    const middle = input.offsetLeft + 14 + x * (input.clientWidth - 28);
+    coil.style.setProperty('--long', (Math.max(5, middle - 12 - coil.offsetLeft) / 72).toFixed(4));
+  }, still);
+  let notch = Math.round(before * 6);
+  input.addEventListener('input', () => {
+    const to = Number(input.value) / 100;
+    at.to(to);
+    if (Math.round(to * 6) !== notch) beep((notch = Math.round(to * 6)) * 2);
+  });
+  new ResizeObserver(() => at.to(at.spring.target)).observe(body);
+  takesTurns(body, 5.4, () => {
+    if (document.activeElement === input) return;
+    at.to(at.spring.target, -1.1);
+  });
+}
+
+/** The switch between his two jobs: it squashes when it hits the end */
+function flip(switcher: HTMLElement, still: boolean) {
+  const jobs = [...switcher.querySelectorAll<HTMLInputElement>('input')];
+  const now = () => (jobs[1].checked ? 1 : 0);
+  const squash = new Drive(0, 420, 13, (x) => switcher.style.setProperty('--squash', x.toFixed(3)), still);
+  const slide: Drive = new Drive(now(), 260, 17, (x) => {
+    // There's a wall at each end. It starts at one, so by the first bump there is a slide
+    if (x > 1 || x < 0) {
+      const { spring } = slide;
+      spring.x = x > 1 ? 1 : 0;
+      squash.to(0, Math.min(14, Math.abs(spring.v) * 1.6));
+      spring.v *= -0.35;
+    }
+    switcher.style.setProperty('--flip', Math.min(1, Math.max(0, x)).toFixed(4));
+  }, still);
+  switcher.addEventListener('change', () => {
+    slide.to(now());
+    beep(now() ? 7 : 0);
+  });
+}
+
 export function startFigures() {
   const still = calm();
   const each = (what: string, start: (thing: HTMLElement, still: boolean) => void) => document.querySelectorAll<HTMLElement>(what).forEach((thing) => start(thing, still));
   each('[data-road]', rickshaw);
   each('[data-versus]', versus);
   each('[data-dial]', dial);
+  document.querySelectorAll<HTMLInputElement>('[data-ruler]').forEach((input) => ruler(input, still));
+  each('[data-flip]', flip);
 }

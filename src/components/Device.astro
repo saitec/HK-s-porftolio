@@ -7,6 +7,7 @@
  * measurements that place the buttons here, src/data/toys.json: a wide one, and a tall one for
  * phones. --u is one of those pixels at the size the device is now.
  */
+import Mech from '@components/Mech.astro';
 import toys from '@/data/toys.json';
 import { CHAPTERS } from '@/data/chapters';
 import { NOTES } from '@/data/site';
@@ -78,7 +79,8 @@ const LIGHT = ['orange', 'lime', 'yellow'];
               <source media="(max-width: 1023px)" srcset={`/toys/key-tall-${i + 1}.webp`} />
               <img class="cap__picture" src={`/toys/key-wide-${i + 1}.webp`} alt="" />
             </picture>
-            <b>{i < 7 ? i + 1 : <svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 .8v10.4L11 6Z" fill="currentColor" /></svg>}</b>
+            <Mech of={i} />
+            {i < 7 && <b>{i + 1}</b>}
           </span>
           <span class="name">{name}</span>
         </a>
@@ -289,9 +291,9 @@ const LIGHT = ['orange', 'lime', 'yellow'];
 
   .cap b {
     position: absolute;
-    top: 21%;
-    left: 17%;
-    font-size: 14px;
+    top: 17%;
+    left: 15%;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1;
   }
@@ -318,7 +320,8 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     }
 
     .cap b {
-      font-size: 13px;
+      top: 14%;
+      font-size: 12px;
     }
 
     .name {

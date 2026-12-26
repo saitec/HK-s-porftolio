@@ -1,0 +1,153 @@
+---
+/**
+ * The little machine in each of the device's keys: the one from its chapter's cursor, small. The
+ * parts that never move are in the key's own picture (mech() in scripts/oven/bake.py); these are
+ * the ones that do. lib/mech.ts sets --go (0 at rest, 1 pressed, and past both ends like any
+ * spring) and --spin. Everything is measured in the same 72 x 44 frame the oven uses.
+ */
+interface Props {
+  of: number;
+}
+const { of } = Astro.props;
+type Part = { pic: string; x: number; y: number; w: number; h: number; as: string; four?: boolean };
+const gear = (name: string, x: number, size: number, as: string): Part => ({ pic: name, x, y: 0, w: size, h: size, as });
+const MACHINES: Part[][] = [
+  // hello: a red button pushes a spring, the spring turns a hook
+  [
+    { pic: 'm-coil', x: -7, y: 0, w: 22, h: 12, as: 'squeeze' },
+    { pic: 'm-red', x: -24, y: 0, w: 12, h: 14, as: 'push' },
+    { pic: 'm-cam', x: 14, y: 0, w: 44, h: 36, as: 'nod' },
+  ],
+  // notes: a collar on a rod, and the spring that sends it back
+  [
+    { pic: 'm-coil', x: 14, y: 0, w: 28, h: 14, as: 'coil' },
+    { pic: 'm-collar', x: -4, y: 0, w: 12, h: 20, as: 'slide' },
+  ],
+  // the switch: four caps that shoot out from a hub
+  [
+    { pic: 'm-collar', x: -27, y: 0, w: 9, h: 15, as: 'west' },
+    { pic: 'm-collar', x: 27, y: 0, w: 9, h: 15, as: 'east' },
+    { pic: 'm-hub', x: 0, y: 0, w: 30, h: 30, as: 'turn', four: true },
+  ],
+  // two users: a lever with a spring on its end
+  [
+    { pic: 'm-coil', x: 13, y: 0, w: 26, h: 12, as: 'tug' },
+    { pic: 'm-lever', x: -15, y: 0, w: 42, h: 20, as: 'lever' },
+  ],
+  // eight years: the balance wheel of a watch
+  [{ pic: 'm-balance', x: 0, y: 0, w: 40, h: 40, as: 'swing' }],
+  // two questions: the plus
+  [{ pic: 'm-plus', x: 0, y: 0, w: 40, h: 40, as: 'turn shrink', four: true }],
+  // the essays: two gears
+  [gear('gear-white', -12, 31, 'turn'), gear('gear-steel', 11.2, 20.7, 'counter')],
+  // the toys: one big red button
+  [{ pic: 'm-play', x: 0, y: 0, w: 78, h: 46, as: 'shrink' }],
+];
+const small: Record<string, [number, number]> = { 'm-coil': [30, 14], 'm-red': [14, 16], 'm-collar': [12, 20], 'gear-white': [72, 72], 'gear-steel': [48, 48] };
+---
+
+<span class="mech" data-mech={of} aria-hidden="true">
+  {
+    MACHINES[of].map(({ pic, x, y, w, h, as, four }) => {
+      const [bw, bh] = small[pic] ?? [w, h];
+      const picture = `--m:${(6 / bw).toFixed(4)};--mh:${(6 / bh).toFixed(4)}`;
+      return (
+        <span class:list={['mech__part', ...as.split(' ').map((name) => `is-${name}`)]} style={`--px:${x};--py:${y};--pw:${w};--ph:${h}`}>
+          <img class="sprite" src={`/toys/${pic}.webp`} alt="" style={picture} />
+          {/* The same part lit from a quarter turn further on, so the light stays put while it turns (relight in cursors/rigs.ts) */}
+          {four && <img class="sprite again" src={`/toys/${pic}.webp`} alt="" style={picture} />}
+        </span>
+      );
+    })
+  }
+</span>
+
+<style>
+  .mech {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--mech, 62.1%);
+    aspect-ratio: 72 / 44;
+    translate: -50% -50%;
+    container-type: inline-size;
+    filter: drop-shadow(1.5px 2.5px 1.6px rgb(20 10 40 / 0.34));
+    pointer-events: none;
+  }
+
+  .mech__part {
+    --c: calc(100cqw / 72);
+    position: absolute;
+    left: calc((36 + var(--px) - var(--pw) / 2) * var(--c));
+    top: calc((22 + var(--py) - var(--ph) / 2) * var(--c));
+    width: calc(var(--pw) * var(--c));
+    height: calc(var(--ph) * var(--c));
+  }
+
+  .is-push {
+    translate: calc(var(--go, 0) * 4 * var(--c)) 0;
+  }
+
+  .is-squeeze {
+    transform-origin: 100% 50%;
+    scale: calc(1 - var(--go, 0) * 0.18) 1;
+  }
+
+  .is-nod {
+    rotate: calc(var(--go, 0) * -18deg);
+  }
+
+  .is-slide {
+    translate: calc(var(--go, 0) * 11 * var(--c)) 0;
+  }
+
+  .is-coil {
+    transform-origin: 100% 50%;
+    scale: calc(1 - var(--go, 0) * 0.393) 1;
+  }
+
+  .is-west {
+    translate: calc(var(--go, 0) * 9 * var(--c)) 0;
+  }
+
+  .is-east {
+    translate: calc(var(--go, 0) * -9 * var(--c)) 0;
+  }
+
+  .is-lever {
+    rotate: calc(var(--go, 0) * -32deg);
+  }
+
+  .is-tug {
+    transform-origin: 100% 50%;
+    rotate: calc(var(--go, 0) * 17deg);
+    scale: calc(1 + var(--go, 0) * 0.06) 1;
+  }
+
+  .is-swing {
+    rotate: calc(var(--go, 0) * 80deg);
+  }
+
+  .is-turn {
+    rotate: var(--spin, 0deg);
+  }
+
+  .is-counter {
+    rotate: calc(var(--spin, 0deg) * -1.538 + 13.8deg);
+  }
+
+  .is-shrink {
+    scale: calc(1 - var(--go, 0) * 0.1);
+  }
+
+  .again {
+    rotate: -90deg;
+    opacity: var(--relight, 0);
+  }
+
+  @media (max-width: 1023px) {
+    .mech {
+      width: 65.5%;
+    }
+  }
+</style>

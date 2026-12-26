@@ -115,6 +115,22 @@ const FILMS = [
     await page.mouse.move(640, 690);
     await roll(12);
   }),
+  () => film('keys', { width: 1280, height: 700, scale: 1.5, clip: { x: 96, y: 526, width: 1090, height: 130 }, wide: 960 }, async (page, roll, settle) => {
+    await top(page, '.stage');
+    await page.evaluate(() => addEventListener('click', (event) => event.preventDefault(), true));
+    const row = await page.locator('[data-key="0"]').boundingBox();
+    await page.evaluate((y) => scrollBy({ top: y, behavior: 'instant' }), row.y - 548);
+    await settle(10);
+    for (let i = 0; i < 8; i++) {
+      await page.mouse.move(...(await middle(page, '[data-key]', i)));
+      await roll(2);
+      await page.mouse.down();
+      await roll(6);
+      await page.mouse.up();
+      await roll(9);
+    }
+    await roll(16);
+  }),
   () => film('sky', { width: 1280, height: 780 }, async (page, roll, settle) => {
     await top(page, '.stage');
     await page.focus('[data-knob="hour"]');

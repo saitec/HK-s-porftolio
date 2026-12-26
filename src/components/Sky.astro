@@ -20,6 +20,12 @@ const CLOUDS = [
 ] as const;
 // Inside them, in css px of the baked cloud: bake.py has the same numbers
 const DROPS = [85, 129, 173, 217];
+/** A small cloud has one drop, on the screw at its top */
+const FIRST = 69.6;
+const MOON = [
+  { name: 'gear-white', x: 88, y: 86, size: 43, by: 1 },
+  { name: 'gear-steel', x: 71, y: 56, size: 28.7, by: -20 / 13 },
+];
 const GEARS = [
   { name: 'gear-white', x: 127, y: 65, size: 72, teeth: 20 },
   { name: 'gear-steel', x: 180, y: 79, size: 48, teeth: 13 },
@@ -33,7 +39,14 @@ const GEARS = [
     <div class="ring"><Sprite name="sun-ring" w={120} h={120} margin={30} /></div>
     <div class="cog"><div class="spin back"><div class="turn" data-cog><Sprite name="gear-white" w={72} h={72} margin={6} /></div></div></div>
   </div>
-  <div class="disc__moon"><Sprite name="moon" w={152} h={152} /></div>
+  <div class="disc__moon">
+    <Sprite name="moon" w={152} h={152} />
+    {MOON.map(({ name, x, y, size, by }) => (
+      <div class="cog cog--moon" style={`left:${((x / 152) * 100).toFixed(2)}%;top:${((y / 152) * 100).toFixed(2)}%;width:${((size / 152) * 100).toFixed(2)}%`}>
+        <div class="turn" data-moon-gear={by}><Sprite name={name} w={by > 0 ? 72 : 48} h={by > 0 ? 72 : 48} margin={6} /></div>
+      </div>
+    ))}
+  </div>
 </div>
 {
   CLOUDS.map(({ shape, width, takes, at, ...where }) => {
@@ -47,9 +60,8 @@ const GEARS = [
       >
         <div class="cloud__body" data-body>
           <Sprite name={`cloud-${shape}`} w={w} h={h} />
-          {shape === 'rain' &&
-            DROPS.map((x) => (
-              <div class="drop" data-drop style={`left:${((x / w) * 100).toFixed(2)}%;top:${((59 / h) * 100).toFixed(2)}%`}>
+          {(shape === 'rain' ? DROPS : shape === 'small' ? [FIRST] : []).map((x) => (
+              <div class="drop" data-drop style={`--scale:${shape === 'small' ? 0.78 : 1};--cloud:${w};left:${((x / w) * 100).toFixed(2)}%;top:${(((shape === 'small' ? 25 : 59) / h) * 100).toFixed(2)}%`}>
                 <div class="drop__coil">
                   <Sprite name="coil" w={14} h={30} margin={16} />
                 </div>
@@ -143,6 +155,18 @@ const GEARS = [
     filter: drop-shadow(1px 2px 2px #7a4a0080);
   }
 
+  /* It's round and the rays aren't, so it's kept soft */
+  .disc__sun > :global(.sprite) {
+    filter: blur(7px);
+  }
+
+  .cog--moon {
+    inset: auto;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    filter: drop-shadow(1px 2px 1.5px #20005080);
+  }
+
   .cloud {
     --wide: calc(var(--w) * var(--s, 1));
     position: absolute;
@@ -182,7 +206,7 @@ const GEARS = [
   /* A drop on a spring: --pull is how far down it is, in the drop's own px */
   .drop {
     position: absolute;
-    width: calc(var(--wide) * 14 / 302);
+    width: calc(var(--wide) * 14 * var(--scale) / var(--cloud));
     aspect-ratio: 14 / 30;
     translate: -50% 0;
     rotate: var(--sway, 0deg);

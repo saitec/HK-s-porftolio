@@ -11,6 +11,7 @@ import json, pathlib, sys, tempfile, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import shop
 from shop import *
+from shapely.geometry import LineString
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -106,14 +107,22 @@ def device(L):
             tube('wire', [(*q, 8.5) for q in n + [P[-1]]], 2.1, solid(col))
     return build
 
-def key(col, w, h, solid_=False):
+# Every key has its chapter's cursor in it, small: a frame of 72 x 44 round the middle, k: how big.
+# This is what stays put; what moves is baked on its own below, and put on top by Mech.astro
+def mech(i, k):
+    X = lambda x, y=0: (x * k, y * k); cap = lambda x, w=8, h=18: loft('cap', rrect(w * k, h * k, 2.6 * k), [(0, 0), (0, 9 * k)] + arc(0, 9 * k, 2 * k, 11.5 * k, 'v', 4), white(), X(x), 3)
+    axle = lambda x, y=0: rod(x * k, y * k, x * k + .01, y * k, 6, 3 * k, steel())
+    if i == 0: cutout(Polygon(rrect(20 * k, 22 * k, 4 * k)).difference(Polygon(rrect(13 * k, 15 * k, 2 * k))), 7 * k, white(), X(-24), 3, 1); rod(-16 * k, 0, 4 * k, 0, 6 * k, 1.5 * k, steel())
+    if i == 1: cap(-32); cap(32); rod(-30 * k, 0, 30 * k, 0, 8 * k, 2.6 * k, steel())
+    if i == 2: rod(-30 * k, 0, 30 * k, 0, 7 * k, 2.4 * k, steel()); rod(0, -19 * k, 0, 19 * k, 7 * k, 2.4 * k, steel())
+    if i == 3: loft('plate', disc(13 * k, 72), [(0, 0), (0, 4 * k)] + arc(0, 4 * k, 2 * k, 6 * k, 'v', 4), white(), X(-15), 3); screw(28 * k, 0, 5 * k, 4)
+    if i == 4: spiral(0, 0, 4, 2.4 * k, 11 * k, .1, 4, .55 * k, steel())
+    if i == 6: axle(-12); axle(11)
+def key(i, col, w, h, k):
     def build():
-        if solid_:   # the last one is a plain red button
-            return loft('cap', rrect(w, h, 11), [(0, 0), (0, 26)] + arc(0, 26, 5, 32, 'v') + arc(5, 32, 10, 30, 'h', 3), solid('red'), (0, 0), 3)
-        # a switch like the ones under a good keyboard: a white box with a round stem to push
-        b = h * .46; loft('box', rrect(b, b, 7), [(0, 0), (0, 9)] + arc(0, 9, 2.4, 12, 'v') + [(5, 12), (5.6, 10)], white(), (0, 0), 3)
-        loft('stem', disc(b * .27), [(0, 0), (0, 4)] + arc(0, 4, 1.6, 6, 'v', 4) + [(b * .09, 6)] + arc(b * .09, 6, b * .13, 3.4, 'h', 4), solid(col if col != 'clear' else 'orange'), (0, 0), 12)
-        loft('cap', rrect(w, h, 16), tray(.42, 3, 22), plastic(col, .17 if col != 'clear' else .4), (0, 0), 20)
+        clear = col in ('clear', 'red')
+        loft('cap', rrect(w, h, 16 if k == 1 else 13), tray(.40 if k == 1 else .29, 4, 25), plastic('clear' if clear else col, .4 if clear else .24))
+        mech(i, k)
     return build
 
 def knob(col):
@@ -127,7 +136,7 @@ def knob(col):
     return build
 def fan():
     gear(0, 0, 33, 16, white(), 6, 7)
-    p = plastic('aqua', .10)
+    p = plastic('aqua', .42)
     for i in range(4):
         a = math.pi / 2 * i; blade = [(6, -3), (15, -11), (26, -9), (28, 0), (24, 6), (14, 5), (6, 3)]
         q = Polygon(blade).buffer(3).buffer(-1.5); c = np.array(q.exterior.coords)[:-1]; c = c if q.exterior.is_ccw else c[::-1]
@@ -141,9 +150,37 @@ def thumb(): loft('thumb', rrect(24, 32, 7), [(0, 0), (0, 14)] + arc(0, 14, 3, 1
 
 for name in ('wide', 'tall'):
     L = D[name]; bake(f'device-{name}', *L['size'], device(L), D['shade'], 64)
-    for i, col in enumerate(D['colours']): bake(f'key-{name}-{i + 1}', *L['key'], key(col, *L['key'], col == 'red'))
+    for i, col in enumerate(D['colours']): bake(f'key-{name}-{i + 1}', *L['key'], key(i, col, *L['key'], 1 if name == 'wide' else .6))
 bake('knob-wind', 100, 100, knob('orange')); bake('knob-hour', 100, 100, knob('steel'))
 bake('fan', 66, 66, fan); bake('clockwheel', 66, 66, clockwheel); bake('thumb', 24, 32, thumb)
+
+# ---------------------------------------------------------------- what moves in the keys. Their shadows are the page's, so they always fall the same way
+def part(name, w, h, build): bake(name, w, h, build, 6, shadow=False)
+def cam():
+    q = Point(0, 0).buffer(15, 48).union(box(-21, -11, -6, -4).buffer(3, 12)).difference(Point(-11, 9).buffer(7.4, 32)).buffer(-1.4, 12).buffer(2.4, 12).buffer(-1, 12)
+    puff(q, [(0, 0), (.3, 7)] + arc(.3, 7, 4, 13, 'v', 8), white(), (0, 0), 2, .2); screw(0, 0, 5.4, 15, 20)
+part('m-cam', 44, 36, cam)
+part('m-red', 14, 16, lambda: loft('red', rrect(13, 15, 3), [(0, 0), (0, 12)] + arc(0, 12, 2.6, 15, 'v', 5), solid('red'), (0, 0), 3))
+part('m-coil', 30, 14, lambda: coil(-14, 0, 14, 0, 9, 5.4, 8, 1.05, steel()))
+part('m-collar', 12, 20, lambda: loft('collar', rrect(11, 19, 3), [(0, 0), (0, 12)] + arc(0, 12, 2.4, 15, 'v', 5), white(), (0, 0), 3))
+part('m-hub', 30, 30, lambda: (cutout(Point(0, 0).buffer(13.6, 64), 14, steel(True), (0, 0), 6, 1.6),))
+def lever():
+    q = unary_union([Point(0, 0).buffer(8.4, 48), Point(15, 0).buffer(4.4, 32), Polygon([(0, 8.4), (15, 4.4), (15, -4.4), (0, -8.4)])]); cutout(q, 7, steel(), (0, 0), 9, 1.8); loft('nut', disc(4.6, 48), [(0, 0), (0, 3)] + arc(0, 3, 1.4, 4.6, 'v', 4), steel(), (0, 0), 15)
+part('m-lever', 42, 20, lever)
+def balance():
+    q = Point(0, 0).buffer(19, 96).difference(Point(0, 0).buffer(15.6, 96))
+    for i in range(3): a = math.radians(90 + 120 * i); q = q.union(LineString([(0, 0), (17 * math.cos(a), 17 * math.sin(a))]).buffer(1.5))
+    q = q.union(Point(0, 0).buffer(5, 32)); cutout(q, 6, steel(), (0, 0), 9, 1.2)
+    for i in range(6): a = math.radians(60 * i + 30); loft('nut', disc(2, 24), [(0, 0), (0, 6), (.6, 6.6)], white(), (17.3 * math.cos(a), 17.3 * math.sin(a)), 9.4)
+    screw(0, 0, 3.6, 15, 10)
+part('m-balance', 40, 40, balance)
+part('m-plus', 40, 40, lambda: puff(box(-17, -4.6, 17, 4.6).union(box(-4.6, -17, 4.6, 17)).buffer(-2.4).buffer(3.6, 12).buffer(-1.2, 12), [(0, 0), (.3, 7)] + arc(.3, 7, 4, 13, 'v', 8), white(), (0, 0), 2, .2))
+def play():
+    loft('red', rrect(74, 42, 12), [(0, 0), (0, 13)] + arc(0, 13, 5, 19, 'v') + arc(5, 19, 10, 17, 'h', 4), solid('red'), (0, 0), 3)
+    cutout(Polygon([(-6, 9), (10, 0), (-6, -9)]).buffer(-1).buffer(2.4, 12), 5, white(), (0, 0), 18, 1.4)
+part('m-play', 78, 46, play)
+part('ball', 14, 14, lambda: loft('ball', disc(6.4, 48), [(6.2, -6.4)] + arc(6.2, -6.4, 0, 0, 'h', 8)[::1] + arc(0, 0, 6.2, 6.4, 'v', 10), steel(), (0, 0), 7))
+part('spring', 72, 16, lambda: (coil(-33, 0, 33, 0, 9, 6, 13, 1.15, steel()),))
 
 # ---------------------------------------------------------------- the sky. What moves is a picture of its own (Sky.astro puts them together)
 def even(poly, n):
@@ -172,22 +209,22 @@ def vane(at):
     p = plastic('clear', .5)
     for x, y, w, h in ((104, 90, 40, 3), (236, 88, 26, 3)): loft('rib', rrect(w, h, 1.4), [(0, 0), (.4, 8), (1, 9)], p, at(x, y), 4)
 def small(at):
-    X, Y = at(92, 68); loft('boss', disc(15), [(0, 0), (0, 5), (1, 6)], white(), (X, Y), 4); screw(X, Y, 8, 10)
+    X, Y = at(92, 92); screw(X, Y, 6, 5)
 C = D['clouds']
 bake('cloud-rain', *C['rain'], cloud([(70, 80, 48), (132, 122, 62), (212, 118, 56), (276, 78, 46), (175, 80, 60)], rain, .8))
 bake('cloud-vane', *C['vane'], cloud([(66, 74, 42), (128, 98, 58), (200, 86, 48), (256, 70, 36), (160, 70, 44)], vane, .74))
 bake('cloud-small', *C['small'], cloud([(52, 62, 28), (88, 74, 38), (134, 60, 26), (110, 60, 26)], small, .42, 12))
 def drop():
     t = np.linspace(0, 2 * math.pi, 64, endpoint=False); d = np.stack([12.5 * np.sin(t) * np.sin(t / 2) ** 1.4 * 1.15, 17 * np.cos(t)], 1)[::-1]
-    loft('drop', d, [(0, 0), (0, 5)] + arc(0, 5, 6, 13, 'v'), plastic('aqua', .13), (0, 0), 6); loft('eye', disc(2.6, 24), [(0, 0), (0, 3)], steel(), (0, 12.5), 16)
+    loft('drop', d, [(0, 0), (0, 5)] + arc(0, 5, 6, 13, 'v'), plastic('aqua', .5), (0, 0), 6); loft('eye', disc(2.6, 24), [(0, 0), (0, 3)], steel(), (0, 12.5), 16)
 bake('drop', 28, 36, drop, 20); bake('coil', 14, 30, lambda: coil(0, 14, 0, -14, 13, 5.4, 7, 1.15, steel()), 16)
-bake('gear-white', 72, 72, lambda: (gear(0, 0, 36, 20, white(), 6, 9, 0, 4), screw(0, 0, 9, 14)), 6, shadow=False)
-bake('gear-steel', 48, 48, lambda: (gear(0, 0, 24, 13, steel(), 6, 9), screw(0, 0, 7, 14)), 6, shadow=False)
+bake('gear-white', 72, 72, lambda: (gear(0, 0, 36, 20, white(), 6, 9, 0, 4), screw(0, 0, 9, 15.4)), 6, shadow=False)
+bake('gear-steel', 48, 48, lambda: (gear(0, 0, 24, 13, steel(), 6, 9), screw(0, 0, 7, 15.4)), 6, shadow=False)
 def rays():
     from shapely.affinity import rotate as turn
     ray = Polygon([(40, -22), (90, -8), (95, 0), (90, 8), (40, 22)]).buffer(3, 16)
     q = unary_union([Point(0, 0).buffer(62, 64)] + [turn(ray, 36 * i, origin=(0, 0)) for i in range(10)]).buffer(5, 24).buffer(-13, 24).buffer(8, 24)
-    p = plastic('orange', .2); rim(q, p, 26, 12, 4.6, 0); cutout(q.buffer(-9).difference(q.buffer(-11.4)), 17, p, (0, 0), 0, .8)
+    puff(q, tray(.42, 6, 28), plastic('orange', .22))
 def hub():
     ghost(loft('shade', disc(80), [(0, 0), (0, 20)], plastic('orange', .2)))
 bake('sun-shade', 200, 200, hub); bake('sun-rays', 200, 200, rays, 6, shadow=False)
@@ -196,9 +233,9 @@ def ring():
     loft('floor', disc(43, 96), [(0, 0), (0, 2)], solid('yellow'), (0, 0), 25)
 bake('sun-ring', 120, 120, ring, 30)
 def moon():
-    loft('moon', disc(76, 160), tray(.8, 5, 36), plastic('purple', .5), (0, 0)); p = plastic('purple', .5)
-    for x, y, r in ((-22, 22, 15), (20, 30, 8), (26, -10, 18), (-14, -24, 10), (-38, -8, 6), (4, 2, 6)): loft('crater', disc(r, 64), [(0, 0), (0, 5)] + arc(0, 5, 2.4, 8, 'v') + arc(2.4, 8, 5, 1, 'h'), p, (x, y), 4.8)
-    screw(-22, 22, 7, 5)
+    loft('moon', disc(76, 160), tray(.8, 5, 36), plastic('purple', .5)); p = plastic('purple', .5)
+    for x, y, r in ((-28, -20, 11), (-30, 10, 6), (27, 26, 8), (-10, -36, 5)): loft('crater', disc(r, 64), [(0, 0), (0, 5)] + arc(0, 5, 2.4, 8, 'v') + arc(2.4, 8, 5, 1, 'h'), p, (x, y), 4.8)
+    for x, y, r in ((12, -10, 19), (-5, 20, 12)): ghost(loft('shade', disc(r), [(0, 0), (0, 8)], white(), (x, y), 7))
 bake('moon', 152, 152, moon)
 
 # ---------------------------------------------------------------- cases and buttons: stretched to any size by border-image
@@ -230,17 +267,18 @@ def auto():
     arches = unary_union([Point(*P(78, 188)).buffer(27, 32), Point(*P(256, 188)).buffer(29, 32)])
     low = unary_union([at([(40, 100), (92, 100), (99, 156), (99, 200), (40, 200)]), at([(90, 154), (330, 154), (330, 200), (90, 200)]), at([(204, 128), (330, 128), (330, 200), (204, 200)])])
     cutout(body.difference(arches), 4, plastic('clear', .5), (0, 0), 1, 1)
-    green = body.intersection(low).difference(arches).buffer(-1.5).buffer(1.5, 8); rim(green, plastic('lime', .2), 27, 13)
-    top = body.difference(low).difference(unary_union([door, window])).buffer(-.8); rim(max(getattr(top, 'geoms', [top]), key=lambda g: g.area), plastic('yellow', .17), 27, 15, 4)
-    roof = at([(96, 41), (130, 31), (200, 28), (262, 32), (286, 44), (286, 48), (262, 39), (200, 35), (130, 38), (98, 48)]).buffer(2, 8); cutout(roof, 34, plastic('yellow', .17), (0, 0), 4, 2)
+    green = body.intersection(low).difference(arches).buffer(-1.5).buffer(1.5, 8); puff(green, tray(.34, 12, 28), plastic('lime', .46), (0, 0), 4)
+    top = body.difference(low).difference(unary_union([door, window])).buffer(-.8); puff(max(getattr(top, 'geoms', [top]), key=lambda g: g.area), tray(.34, 12, 28), plastic('yellow', .42), (0, 0), 4)
+    top_ = lambda x: 27 + 15 * abs((x - 191) / 97) ** 2.4
+    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 6.4) for x in xs[::-1]]).buffer(1.6, 8); puff(roof, [(0, 0), (.2, 26)] + arc(.2, 26, 4, 36, 'v', 8), plastic('yellow', .42), (0, 0), 4, .25)
     tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(106, 152), 12)], 2.6, steel())
     # the seat, the handlebar, the spring under the front, the motor in the back
     seat = at([(148, 154), (148, 134), (186, 134), (186, 92), (196, 92), (196, 154)]).buffer(-3).buffer(3, 12); cutout(seat, 16, white(), (0, 0), 5, 2.4)
     tube('bar', [(*P(103, 128), 18), (*P(112, 116), 20), (*P(130, 112), 20)], 2.2, steel()); rod(*P(122, 113.5), *P(134, 111.4), 20, 3.6, black())
-    coil(*P(82, 160), *P(90, 128), 24, 5, 6, 1.3, steel()); rod(*P(82, 160), *P(90, 128), 24, 1.8, steel())
-    X, Y = P(268, 146); ghost(loft('shade', disc(15), [(0, 0), (0, 8)], white(), (X, Y), 18)); rod(X - 50, Y, X - 22, Y, 24, 8, steel()); rod(X - 54, Y, X - 48, Y, 24, 9, white())
+    rod(*P(82, 160), *P(90, 128), 24, 1.8, steel())
+    X, Y = P(268, 146); ghost(loft('shade', disc(15), [(0, 0), (0, 8)], white(), (X, Y), 18)); rod(X - 52, Y, X - 34, Y, 30, 8.4, steel()); rod(X - 56, Y, X - 50, Y, 30, 9.4, white()); rod(X - 40, Y, X, Y, 30, 2, steel())
     loft('lamp', disc(12), [(0, 0), (0, 8)] + arc(0, 8, 2.4, 11, 'v', 3), steel(), P(64, 140), 22); loft('bulb', disc(9), [(0, 0), (0, 3)] + arc(0, 3, 8, 9, 'v'), solid('orange'), P(64, 140), 31)
-    for x, y in ((236, 144), (296, 172), (112, 176), (206, 176)): screw(*P(x, y), 5.6, 17)
+    for x, y in ((236, 144), (296, 172), (112, 176), (206, 176)): screw(*P(x, y), 5.6, 27)
     for x, y, r in ((78, 188, 20), (256, 188, 22)): ghost(loft('shade', disc(r), [(0, 0), (0, 16)], black(), P(x, y), 4))
 bake('auto', 290, 186, auto)
 def wheel():
@@ -250,9 +288,9 @@ def wheel():
     cutout(q, 8, white(), (0, 0), 10, 1.2); screw(0, 0, 5.4, 18)
 bake('wheel', 48, 48, wheel, 6, shadow=False)
 bake('road', 330, 8, lambda: (rod(-160, 0, 160, 0, 5, 2.6, steel()), [rod(s * 164, 0, s * 156, 0, 5, 4, white()) for s in (-1, 1)]), 20)
-for c in ('clear', 'aqua'): bake(f'puck-{c}', 112, 112, lambda c=c: loft('puck', disc(56, 160), tray(.5, 5, 28), plastic(c, .36)))
+for c in ('clear', 'aqua'): bake(f'puck-{c}', 112, 112, lambda c=c: (loft('puck', disc(56, 160), tray(.5, 5, 30), plastic(c, .36)), cutout(Point(0, 0).buffer(24.4, 64).difference(Point(0, 0).buffer(22.6, 64)), 6, plastic(c, .36), (0, 0), 4, .8)))
 def equals():
-    for y in (13, -13): loft('bar', rrect(70, 14, 6.6), [(0, 0), (0, 9)] + arc(0, 9, 3, 14, 'v') + [(4.4, 13)] + arc(4.4, 13, 5.4, 9, 'h', 3), plastic('orange', .12), (0, y)); [screw(s * 26, y, 3.6, 10) for s in (-1, 1)]
+    for y in (13, -13): loft('bar', rrect(70, 14, 6.6), [(0, 0), (0, 9)] + arc(0, 9, 3, 14, 'v') + [(4.4, 13)] + arc(4.4, 13, 5.4, 9, 'h', 3), plastic('orange', .22), (0, y)); [screw(s * 26, y, 3.6, 10) for s in (-1, 1)]
 bake('equals', 72, 42, equals, 30)
 bake('slash', 14, 84, lambda: (loft('slash', rrect(12, 82, 5.8), [(0, 0), (0, 7)] + arc(0, 7, 3, 11, 'v'), steel(), (0, 0), 20),), 30)
 def dial():
@@ -260,12 +298,12 @@ def dial():
     for i in range(48):
         a = math.pi * 2 * i / 48; big = i % 6 == 0; r0, r1 = (68, 82) if big else (76, 82)
         rod(r0 * math.sin(a), r0 * math.cos(a), r1 * math.sin(a), r1 * math.cos(a), 7, 1.9 if big else .9, white() if big else steel())
-    loft('post', disc(10), [(0, 0), (0, 14)], steel(), (0, 0), 5)
+    for x, y, r in ((0, 0, 20), (-11, -27, 7.4)): ghost(loft('shade', disc(r), [(0, 0), (0, 10)], white(), (x, y), 7))
 bake('dial', 232, 232, dial)
-bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-7, -20), (7, -20), (3.4, 44), (-3.4, 44)]).buffer(2.4, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), solid('orange'), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 33)), 24)
+bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-7, -20), (7, -20), (3.4, 44), (-3.4, 44)]).buffer(2.4, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
 def ruler():
     loft('ruler', rrect(380, 58, 20), tray(.46, 4, 26), plastic('purple', .36)); p = white()
     for i in range(37): rod(-162 + i * 9, -12, -162 + i * 9, 0 if i % 6 == 0 else -6, 6, 1.3 if i % 6 == 0 else .7, p if i % 6 == 0 else steel())
-    rod(-166, 8, 166, 8, 9, 2.4, steel())
+    rod(-166, 8, 166, 8, 9, 2.4, steel()); [loft('cap', rrect(9, 18, 3), [(0, 0), (0, 13)] + arc(0, 13, 2.4, 16, 'v', 5), white(), (x * 166, 8), 3) for x in (-1, 1)]
 bake('ruler', 380, 58, ruler)
-for name, col in (('dot', 'orange'), ('dot-clear', 'clear')): bake(name, 40, 40, lambda col=col: loft('dot', disc(20, 96), [(0, 0), (0, 8)] + arc(0, 8, 3, 13, 'v') + [(4.6, 13)] + arc(4.6, 13, 7, 9, 'h', 4), plastic(col, .11 if col != 'clear' else .4), (0, 0), 2), 26)
+for name, col in (('dot', 'orange'), ('dot-clear', 'clear')): bake(name, 40, 40, lambda col=col: loft('dot', disc(20, 96), [(0, 0), (0, 8)] + arc(0, 8, 3, 13, 'v') + [(4.6, 13)] + arc(4.6, 13, 7, 9, 'h', 4), plastic(col, .22 if col != 'clear' else .4), (0, 0), 2), 26)
