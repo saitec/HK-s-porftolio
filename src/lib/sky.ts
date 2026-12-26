@@ -65,13 +65,10 @@ export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
       },
     });
     // Shrugs, and the rain shakes
-    takesTurns(body, 0.5 + rains.length * 0.9 + turns++ * 0.55, () => {
-      y.to(5);
-      setTimeout(() => {
-        y.to(0, -90);
-        bounce(5.5);
-        turn(72);
-      }, 260);
+    takesTurns(body, 0.5 + rains.length * 0.9 + turns++ * 0.55, () => y.to(5), () => {
+      y.to(0, -90);
+      bounce(5.5);
+      turn(72);
     });
     body.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'touch' || event.buttons) return;
@@ -97,10 +94,9 @@ export function startSky(stage: HTMLElement, { where, move, beep }: Sky) {
   takesTurns(disc, 6.6, () => {
     squash.to(1);
     wheel.to(angle - 16);
-    setTimeout(() => {
-      squash.to(0, -4);
-      wheel.to((angle += 72), 260);
-    }, 320);
+  }, () => {
+    squash.to(0, -4);
+    wheel.to((angle += 72), 260);
   });
   let from = 0;
   let was = 0;

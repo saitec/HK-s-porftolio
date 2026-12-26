@@ -167,8 +167,7 @@ const jobs = [
       need((await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)) === 'rgb(250, 249, 251)', 'Noon is dark');
       const turned = await page.$eval('[data-wheel="hour"]', (el) => el.style.getPropertyValue('--turn'));
       await turn('ArrowUp', 1);
-      await page.waitForTimeout(400);
-      need(turned !== (await page.$eval('[data-wheel="hour"]', (el) => el.style.getPropertyValue('--turn'))), 'The knob does not drive its wheel');
+      need(await comes(async () => turned !== (await page.$eval('[data-wheel="hour"]', (el) => el.style.getPropertyValue('--turn')))), 'The knob does not drive its wheel');
       // The page may still be gliding to the device. Hovering waits until the knob is still
       await page.hover('[data-knob="wind"]');
       const knob = await page.locator('[data-knob="wind"]').boundingBox();
@@ -213,9 +212,16 @@ const jobs = [
       for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
       // It glides to its new hour. Aim when it's there
       const disc = () => page.$eval('[data-disc]', (el) => { const { x, y } = el.getBoundingClientRect(); return `${x.toFixed(1)} ${y.toFixed(1)}`; });
-      let steady = 0;
-      let last = '';
-      need(await comes(async () => { const now = await disc(); steady = now === last ? steady + 1 : 0; last = now; return steady > 5; }), 'The sun never gets to its hour');
+      // Not by the clock: a slow computer can go a second without drawing anything
+      await page.evaluate(async () => {
+        const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+        for (let calm = 0; calm < 3; ) {
+          await frame();
+          const gliding = document.querySelector('[data-disc]').getAnimations();
+          await Promise.allSettled(gliding.map((glide) => glide.finished));
+          calm = gliding.length ? 0 : calm + 1;
+        }
+      });
       const sun = await page.evaluate(() => {
         const { x, y, width } = document.querySelector('[data-disc]').getBoundingClientRect();
         for (const dx of [0.5, 0.4, 0.6, 0.3, 0.7]) if (document.elementFromPoint(x + width * dx, y + 30)?.closest('[data-disc]')) return { x: x + width * dx, y: y + 30 };
@@ -226,15 +232,15 @@ const jobs = [
       await page.mouse.move(sun.x, sun.y);
       await page.mouse.down();
       await page.mouse.up();
-      // More than it ever turns by itself
-      need(await comes(async () => (await value('[data-rays]', '--turn')) > was + 110, 6000), 'A tap does not spin the sun');
+      // More, and sooner, than it ever turns by itself
+      need(await comes(async () => (await value('[data-rays]', '--turn')) > was + 125, 7500), 'A tap does not spin the sun');
       need(Math.abs(await value('[data-moon-gear="1"]', '--turn')) > 60, 'The gears in the moon do not turn with it');
       const hour = async () => Number(await page.getAttribute('[data-knob="hour"]', 'aria-valuenow'));
       const before = await hour();
       await page.mouse.down();
       await page.mouse.move(sun.x + 260, sun.y, { steps: 6 });
       const moved = await comes(async () => (await hour()) > before + 1.5);
-      need(moved, `Dragging the sun does not move the hour: it was ${before} and is ${await hour()}`);
+      need(moved, `Dragging the sun does not move the hour: it was ${before} and is ${await hour()}. Aimed at ${JSON.stringify(sun)}, sun at ${await disc()}.`);
       await page.mouse.up();
     }),
   // The manual's figures: the auto rickshaw drives, the two users push apart, the dial counts to eight
@@ -310,6 +316,13 @@ const jobs = [
       // And it does it by itself, to be found
       const fifth = () => page.$eval('[data-mech="4"]', (el) => Math.abs(parseFloat(el.style.getPropertyValue('--go'))));
       need(await comes(async () => (await fifth()) > 0.4), 'The keys never play by themselves');
+      // Taking hold of one while it plays: it's yours, and it stays down
+      await page.hover('[data-key="2"]');
+      await page.waitForFunction(() => parseFloat(document.querySelector('[data-mech="2"]').style.getPropertyValue('--go')) > 0.2, null, { polling: 'raf' });
+      await page.mouse.down();
+      await page.waitForTimeout(900);
+      need((await read('--go')) > 0.6, 'A key that was playing by itself lets go while it is held');
+      await page.mouse.up();
     }),
   // The toys do what they say
   () =>

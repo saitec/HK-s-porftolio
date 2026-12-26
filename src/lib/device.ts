@@ -169,7 +169,7 @@ export function start() {
     key.addEventListener('pointerdown', press);
     for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, release);
     // One after the other, left to right, when nobody is pressing anything
-    takesTurns(key, 1.4 + at * 0.24, machine.play);
+    takesTurns(key, 1.4 + at * 0.24, machine.press, machine.release);
     key.addEventListener('pointerleave', () => lift.to(0));
     key.addEventListener('click', () => {
       say(key.dataset.title!);
