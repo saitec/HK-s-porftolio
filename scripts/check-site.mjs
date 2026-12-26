@@ -402,6 +402,11 @@ const jobs = [
       need(await comes(() => page.$eval('[data-flip]', (el, on) => el.querySelectorAll('input')[1 - on].checked && Math.abs(parseFloat(el.style.getPropertyValue('--flip')) - (1 - on)) < 0.02, on)), 'The job switch cannot be dragged');
       need(await comes(() => page.$eval('[data-flip-key]', (el) => /(blob|data):/.test(el.style.borderImage))), 'On a 1.5x screen the keys are still in nine pieces, with hairlines between them');
     }),
+  // On a sharp screen the ones that move are joined too
+  () =>
+    visit('', { deviceScaleFactor: 2 }, async (page) => {
+      need(await comes(() => page.$$eval('.dock a', (all) => all.length === 8 && all.every((el) => /(blob|data):/.test(el.style.borderImage)))), 'The keys at the foot of the page show thin lines when they move');
+    }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));
 await browser.close();

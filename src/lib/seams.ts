@@ -3,7 +3,11 @@
  * where a CSS pixel isn't a whole number of real ones (1.25x, 1.5x, a zoomed page) the browser leaves
  * a hairline between the pieces. There, and only there, the nine are put together here and handed
  * back as one picture. Without this the page is the same, with hairlines.
+ *
+ * Things that move or shrink show them on every screen, for as long as they do, so those are always
+ * joined: these, and whatever has a data-whole.
  */
+const MOVING = '[data-whole], .key, .dock a, .dock b, .whose__desk, .whose__note';
 const uneven = () => devicePixelRatio % 1 !== 0;
 const pictures = new Map<string, Promise<HTMLImageElement>>();
 const picture = (url: string) => {
@@ -106,9 +110,8 @@ function start() {
       late.set(thing, window.setTimeout(() => join(thing).catch(() => {}), own.url ? 140 : 0));
     }
   });
-  // On an even screen only what asks for it: very long pieces show a line there too
   look = () => {
-    for (const thing of document.querySelectorAll<HTMLElement>(uneven() ? 'body *' : '[data-whole]')) {
+    for (const thing of document.querySelectorAll<HTMLElement>(uneven() ? 'body *' : MOVING)) {
       if (mine.has(thing) || getComputedStyle(thing).borderImageSource === 'none') continue;
       mine.set(thing, {});
       sizes.observe(thing);
