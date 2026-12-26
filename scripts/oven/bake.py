@@ -180,6 +180,9 @@ def play():
     cutout(Polygon([(-6, 9), (10, 0), (-6, -9)]).buffer(-1).buffer(2.4, 12), 5, white(), (0, 0), 18, 1.4)
 part('m-play', 78, 46, play)
 part('ball', 14, 14, lambda: loft('ball', disc(6.4, 48), [(6.2, -6.4)] + arc(6.2, -6.4, 0, 0, 'h', 8)[::1] + arc(0, 0, 6.2, 6.4, 'v', 10), steel(), (0, 0), 7))
+# What stays still behind three of the machines, for the desks in "Whose problem is it?"
+for i in (0, 1, 4): part(f'm-back-{i}', 80, 44, lambda i=i: mech(i, 1))
+part('spring-long', 200, 16, lambda: (coil(-98, 0, 98, 0, 9, 6, 30, 1.15, steel()),))
 part('spring', 72, 16, lambda: (coil(-33, 0, 33, 0, 9, 6, 13, 1.15, steel()),))
 
 # ---------------------------------------------------------------- the sky. What moves is a picture of its own (Sky.astro puts them together)
@@ -300,7 +303,8 @@ def dial():
         rod(r0 * math.sin(a), r0 * math.cos(a), r1 * math.sin(a), r1 * math.cos(a), 7, 1.9 if big else .9, white() if big else steel())
     for x, y, r in ((0, 0, 20), (-11, -27, 7.4)): ghost(loft('shade', disc(r), [(0, 0), (0, 10)], white(), (x, y), 7))
 bake('dial', 232, 232, dial)
-bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-7, -20), (7, -20), (3.4, 44), (-3.4, 44)]).buffer(2.4, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
+bake('screw', 14, 14, lambda: screw(0, 0, 6, 0, 24), 6)
+bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-7, -20), (7, -20), (3.4, 29), (-3.4, 29)]).buffer(2.4, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
 def ruler():
     loft('ruler', rrect(380, 58, 20), tray(.46, 4, 26), plastic('purple', .36)); p = white()
     for i in range(37): rod(-162 + i * 9, -12, -162 + i * 9, 0 if i % 6 == 0 else -6, 6, 1.3 if i % 6 == 0 else .7, p if i % 6 == 0 else steel())

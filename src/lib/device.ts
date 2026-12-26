@@ -300,6 +300,8 @@ export function start() {
   const chapters = CHAPTERS.map(({ id }) => document.getElementById(id)).filter((el) => el !== null);
   let reading = -1;
   const read = () => {
+    // Asked every time: a link straight to a chapter jumps over the device
+    dock?.toggleAttribute('data-out', device.getBoundingClientRect().bottom < 0);
     const line_ = innerHeight * 0.45;
     const at = chapters.findLastIndex((chapter) => chapter.getBoundingClientRect().top < line_);
     if (at === reading) return;
@@ -307,7 +309,6 @@ export function start() {
     dock?.querySelectorAll('a').forEach((key, i) => key.toggleAttribute('aria-current', i === at));
   };
   addEventListener('scroll', read, { passive: true });
-  if (dock) new IntersectionObserver(([entry]) => dock.toggleAttribute('data-out', !entry.isIntersecting && entry.boundingClientRect.top < 0)).observe(device);
 
   // ---------- It leans a little towards the pointer, as the cursors do ----------
   if (!still && matchMedia('(hover: hover)').matches) {

@@ -85,7 +85,7 @@ function versus(pair: HTMLElement, still: boolean) {
     pucks.forEach(({ x, y }, i) => {
       const inward = i ? -1 : 1;
       const from = [(i ? 0.8525 : 0.1475) * wide + x.spring.x, middle + y.spring.x];
-      const to = [(0.5 - inward * 0.098) * wide, middle];
+      const to = [(0.5 - inward * 0.093) * wide, middle];
       const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
       const far = Math.hypot(dx, dy) || 1;
       const edge = 0.143 * wide;
@@ -156,12 +156,14 @@ function dial(face: HTMLElement, still: boolean) {
   const rows = [...(face.parentElement!.querySelectorAll<HTMLElement>('[data-years] li') ?? [])];
   // Two years, two years, and the rest of the eight
   const parts = [[0, 2], [2, 4], [4, 8]];
+  const numbers = [...face.querySelectorAll('b')];
   let year = 0;
   const hand = new Drive(0, 190, 10, (turn) => face.style.setProperty('--turn', `${turn.toFixed(2)}deg`), still);
   const set = (to: number) => {
     year = Math.min(8, Math.max(0, to));
     hand.to(year * 45);
     face.setAttribute('aria-valuenow', String(Math.round(year * 10) / 10));
+    numbers.forEach((number, i) => number.toggleAttribute('data-on', Math.round(year) === i + 1));
     parts.forEach(([from, end], i) => {
       rows[i]?.style.setProperty('--done', Math.min(1, Math.max(0, (year - from) / (end - from))).toFixed(3));
       rows[i]?.classList.toggle('on', year > from && year <= end);

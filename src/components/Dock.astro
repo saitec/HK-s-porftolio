@@ -6,6 +6,7 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
 ---
 
 <nav class="dock" aria-label="Jump to a chapter" data-dock>
+  <b aria-hidden="true"></b>
   {
     CHAPTERS.map(({ id, title }, i) => (
       <a href={`#${id}`} aria-label={title} style={colour(i)} data-colour={toys.colours[i]}>
@@ -27,23 +28,43 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     display: flex;
     gap: 4px;
     padding: 12px 14px;
-    border: 0 solid transparent;
-    border-image: url('/toys/bar.webp') 136 fill / 68px / 44px stretch;
     translate: -50% calc(100% + 60px);
     visibility: hidden;
     transition: translate 240ms var(--snap), visibility 0s 240ms;
+  }
+
+  .dock b {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 0 solid transparent;
+    border-image: url('/toys/bar.webp') 136 fill / 68px / 44px stretch;
   }
 
   /* What's behind the plastic is out of focus */
   .dock::before {
     content: '';
     position: absolute;
-    z-index: -1;
-    inset: 3px;
-    border-radius: 21px;
-    background: color-mix(in srgb, var(--paper) 62%, transparent);
-    -webkit-backdrop-filter: blur(9px);
-    backdrop-filter: blur(9px);
+    z-index: -2;
+    inset: 1px;
+    border-radius: 23px;
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  /* The page fades out under it, so no line of text is cut in half by its edge */
+  .dock::after {
+    content: '';
+    position: absolute;
+    z-index: -3;
+    left: 50%;
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    width: 100vw;
+    height: 118px;
+    translate: -50% 0;
+    background: linear-gradient(transparent, var(--paper) 62%);
+    pointer-events: none;
   }
 
   .dock[data-out] {

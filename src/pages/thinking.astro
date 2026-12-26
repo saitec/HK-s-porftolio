@@ -4,6 +4,7 @@
  * linking to the original, then everything he has published.
  */
 import BaseLayout from '@layouts/BaseLayout.astro';
+import Mech from '@components/Mech.astro';
 import WhoseProblem from '@components/thinking/WhoseProblem.jsx';
 import TwoUsers from '@components/thinking/TwoUsers.jsx';
 import TenDays from '@components/thinking/TenDays.jsx';
@@ -23,7 +24,12 @@ const link = (title: string) => writing.find((piece) => piece.title.startsWith(t
       <section class="thought" aria-labelledby="whose">
         <h2 id="whose">Whose problem is it?</h2>
         <p>It's your first week in product. Give each problem to the right team.</p>
-        <WhoseProblem client:visible />
+        <WhoseProblem client:visible>
+          <Mech slot="eng" of={6} alone />
+          <Mech slot="sales" of={1} alone />
+          <Mech slot="mkt" of={0} alone />
+          <Mech slot="you" of={4} alone />
+        </WhoseProblem>
         <p class="source">From <a target="_blank" rel="noopener noreferrer" href="https://nirantk.com/writing/shreyas/">a chat with Nirant Kasliwal</a>, June 2020</p>
       </section>
 

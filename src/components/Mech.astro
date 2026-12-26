@@ -7,8 +7,10 @@
  */
 interface Props {
   of: number;
+  /** Not in a key: bring the parts that never move too */
+  alone?: boolean;
 }
-const { of } = Astro.props;
+const { of, alone } = Astro.props;
 type Part = { pic: string; x: number; y: number; w: number; h: number; as: string; four?: boolean };
 const gear = (name: string, x: number, size: number, as: string): Part => ({ pic: name, x, y: 0, w: size, h: size, as });
 const MACHINES: Part[][] = [
@@ -47,6 +49,7 @@ const small: Record<string, [number, number]> = { 'm-coil': [30, 14], 'm-red': [
 ---
 
 <span class="mech" data-mech={of} aria-hidden="true">
+  {alone && of !== 6 && <span class="mech__part" style="--px:0;--py:0;--pw:80;--ph:44"><img class="sprite" src={`/toys/m-back-${of}.webp`} alt="" style="--m:0.075;--mh:0.1364" /></span>}
   {
     MACHINES[of].map(({ pic, x, y, w, h, as, four }) => {
       const [bw, bh] = small[pic] ?? [w, h];

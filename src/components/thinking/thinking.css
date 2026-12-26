@@ -149,11 +149,13 @@
 }
 
 .whose__desk {
+  --mech: min(76%, 92px);
+  position: relative;
   display: grid;
-  align-content: space-between;
+  align-content: end;
   justify-items: start;
   min-width: 0;
-  height: 92px;
+  height: 112px;
   padding: 15px 16px;
   border: 0 solid transparent;
   --pic: url('/toys/pill-clear.webp');
@@ -176,10 +178,15 @@
   color: var(--ink);
 }
 
+.whose__desk .mech {
+  top: 42%;
+}
+
+/* The ones that came back sit on the edge of your key */
 .whose__pile {
-  position: relative;
-  display: block;
-  width: 100%;
+  position: absolute;
+  z-index: 1;
+  inset: -7px 0 auto;
   height: 18px;
 }
 
@@ -199,7 +206,7 @@
   }
 
   .whose__desk {
-    height: 72px;
+    height: 104px;
   }
 
   .whose__pile i {

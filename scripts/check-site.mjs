@@ -327,12 +327,15 @@ const jobs = [
   // The toys do what they say
   () =>
     visit('thinking/', {}, async (page) => {
+      let kicked = false;
       for (const desk of ['Engineering', 'Sales', 'Marketing', 'You, the PM']) {
         await page.locator('.whose__desk', { hasText: desk }).scrollIntoViewIfNeeded();
         await page.waitForTimeout(450);
         await page.click(`.whose__desk:has-text("${desk}")`);
+        if (desk === 'Engineering') kicked = await comes(() => page.$eval('.whose__desk [data-mech]', (el) => parseFloat(el.style.getPropertyValue('--spin')) > 100));
         await page.waitForTimeout(1900);
       }
+      need(kicked, 'Whose problem: the machine on a desk does not move when it is given a problem');
       need(await page.isVisible('text=4 out of 4.'), 'Whose problem: four problems do not end the game');
       await page.locator('.two__slide input').scrollIntoViewIfNeeded();
       await page.waitForTimeout(400);
@@ -364,6 +367,15 @@ const jobs = [
       const beads = await page.locator('[data-beads]').boundingBox();
       await page.mouse.move(beads.x + beads.width / 2, beads.y + beads.height / 2, { steps: 3 });
       need(await comes(() => page.$$eval('.bead', (all) => all.some((bead) => Math.abs(parseFloat(bead.style.getPropertyValue('--dx'))) > 5))), 'The beads of the 404 do not move out of the way');
+    }),
+  // A link straight to a chapter, on a phone: the row of keys is there though the device was never seen
+  () =>
+    visit('#questions', { viewport: { width: 390, height: 844 }, hasTouch: true }, async (page) => {
+      need(await comes(async () => (await page.locator('[data-dock][data-out]').count()) === 1), 'The row of keys does not come out when a link jumps past the device');
+      // The job switch: the key slides and its springs trade places
+      await page.locator('[data-flip]').scrollIntoViewIfNeeded();
+      await page.locator('[data-flip] label').first().click();
+      need(await comes(() => page.$eval('[data-flip]', (el) => parseFloat(el.style.getPropertyValue('--flip')) < 0.02)), 'The job switch does not slide');
     }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));

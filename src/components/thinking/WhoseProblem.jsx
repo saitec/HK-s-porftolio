@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { mech, takesTurns } from '@/lib/mech';
 
 /**
  * Four problems land on a PM's desk in their first week. Hand each to whichever team you like.
@@ -20,16 +21,25 @@ const DESKS = [
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-export default function WhoseProblem() {
+/** Each desk has a machine in it (Mech.astro, handed in by thinking.astro): it kicks when a problem lands there */
+export default function WhoseProblem(machines) {
   const [at, setAt] = useState(0);
   const [piled, setPiled] = useState([]);
   const [says, setSays] = useState('');
   const [busy, setBusy] = useState(false);
   const note = useRef(null);
   const desks = useRef({});
+  const works = useRef({});
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
+    DESKS.forEach(({ id }, i) => {
+      const desk = desks.current[id];
+      const machine = desk.querySelector('[data-mech]');
+      if (!machine || works.current[id]) return;
+      works.current[id] = mech(machine);
+      takesTurns(desk, 1.2 + i * 0.45, works.current[id].press, works.current[id].release);
+    });
     return () => (alive.current = false);
   }, []);
 
@@ -54,6 +64,7 @@ export default function WhoseProblem() {
         const [dx, dy] = to(desk);
         const there = `translate(${dx}px, ${dy}px) rotate(${-problem.tilt * 2}deg) scale(0.3)`;
         await note.current.animate([{ transform: `rotate(${problem.tilt}deg)` }, { transform: there }], { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' }).finished;
+        works.current[desk]?.release();
         desks.current[desk].animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 300 });
         await wait(330);
         const mid = `translate(${(dx + yx) / 2}px, ${Math.min(dy, yy) - 90}px) rotate(200deg) scale(0.4)`;
@@ -61,6 +72,7 @@ export default function WhoseProblem() {
       }
     }
     if (!alive.current) return;
+    works.current.you?.release();
     setPiled((before) => [...before, problem]);
     setSays(desk === 'you' ? "yep. you've done this before" : problem.back);
     setAt((before) => before + 1);
@@ -95,11 +107,12 @@ export default function WhoseProblem() {
       </p>
       <div className="whose__desks" role="group" aria-label="Whose problem is it?">
         {DESKS.map((desk) => (
-          <button key={desk.id} type="button" ref={(el) => (desks.current[desk.id] = el)} className="whose__desk" data-you={desk.id === 'you' || undefined} disabled={done} aria-disabled={busy || undefined} onClick={() => give(desk.id)}>
+          <button key={desk.id} type="button" ref={(el) => (desks.current[desk.id] = el)} className="whose__desk" data-you={desk.id === 'you' || undefined} disabled={done} aria-disabled={busy || undefined} onPointerDown={() => works.current[desk.id]?.press()} onPointerUp={() => works.current[desk.id]?.release()} onPointerLeave={(event) => event.buttons && works.current[desk.id]?.release()} onPointerCancel={() => works.current[desk.id]?.release()} onClick={() => give(desk.id)}>
             <span className="whose__pile" aria-hidden="true">
               {desk.id === 'you' && piled.map((p, i) => <i key={i} style={{ '--pic': `url(/toys/pill-${p.color}.webp)`, translate: `${(i - 1.5) * 20}px 0` }} />)}
             </span>
-            {desk.name}
+            {machines[desk.id]}
+            <span>{desk.name}</span>
           </button>
         ))}
       </div>

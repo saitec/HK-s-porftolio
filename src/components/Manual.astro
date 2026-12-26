@@ -61,7 +61,9 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <legend class="sr-only">Engineer or product manager</legend>
       <label><input type="radio" name="job" class="sr-only" /><b>engineer</b><span>Code gave me instant gratification.</span></label>
       <label><input type="radio" name="job" class="sr-only" checked /><b>product</b><span>Product doesn't do that. You find out if you were right in a few months.</span></label>
-      <i aria-hidden="true"></i>
+      <!-- A spring on each side of the key: one stretches while the other is squashed -->
+      {[0, 1].map(() => <span class="flip__spring" aria-hidden="true"><Sprite name="spring-long" w={200} h={16} margin={6} lazy /></span>)}
+      <i aria-hidden="true">{[0, 1, 2, 3].map(() => <b><Sprite name="screw" w={14} h={14} margin={6} lazy /></b>)}</i>
     </fieldset>
     <Fragment slot="side">
       <h3>What got harder</h3>
@@ -81,7 +83,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <div class="figure versus" data-versus role="img" aria-label="User is not equal to buyer">
       {[0, 1].map(() => <span class="versus__spring" data-spring><Sprite name="spring" w={72} h={16} margin={6} lazy /></span>)}
       <span class="puck" data-puck><Sprite name="puck-clear" w={112} h={112} lazy /><i class="puck__ball"><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i><b>user</b></span>
-      <span class="versus__sign" data-sign><Sprite name="equals" w={72} h={42} margin={30} lazy /><i><Sprite name="slash" w={14} h={84} margin={30} lazy /></i></span>
+      <span class="versus__sign" data-sign>{[0, 1].map(() => <b><Sprite name="m-collar" w={12} h={20} margin={6} lazy /></b>)}<Sprite name="equals" w={72} h={42} margin={30} lazy /><i><Sprite name="slash" w={14} h={84} margin={30} lazy /></i></span>
       <span class="puck puck--aqua" data-puck><Sprite name="puck-aqua" w={112} h={112} lazy /><i class="puck__ball"><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i><b>buyer</b></span>
     </div>
     <Fragment slot="side">
@@ -371,6 +373,20 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     scale: calc(1 + var(--jolt, 0) * 0.12);
   }
 
+  /* The steel ends the springs are fixed to. They hold the two bars together */
+  .versus__sign b {
+    position: absolute;
+    left: 4%;
+    top: 50%;
+    width: 17%;
+    aspect-ratio: 12 / 20;
+    translate: -50% -50%;
+  }
+
+  .versus__sign b + b {
+    left: 96%;
+  }
+
   .versus__sign i {
     position: absolute;
     top: 50%;
@@ -402,6 +418,12 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     color: light-dark(#3a0014, #fff);
     font-size: 15px;
     line-height: 1;
+    transition: scale 320ms var(--spring);
+  }
+
+  /* The year the hand is on */
+  .dial b[data-on] {
+    scale: 1.45;
   }
 
   .dial__gear {
@@ -633,7 +655,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     display: grid;
     gap: 6px;
     align-content: start;
-    padding: 22px 20px 24px;
+    padding: 34px 22px 40px;
     color: #b4b4af;
     transition: color 160ms;
   }
@@ -650,12 +672,49 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
 
   .flip i {
     position: absolute;
-    inset: 6px auto 6px 6px;
-    width: calc(50% - 6px);
+    /* It slides, and squashes against the wall, in whole pixels, or the picture's pieces show their joins */
+    --by: round(calc(var(--squash, 0) * 8px), 1px);
+    inset: calc(6px - var(--by) / 2) auto calc(6px - var(--by) / 2) calc(6px + round(var(--flip, 1) * (50% - 6px + var(--by)), 1px));
+    width: calc(50% - 6px - var(--by));
     border: 0 solid transparent;
     border-image: url('/toys/pill-orange.webp') 112 fill / 56px / 34px stretch;
-    translate: calc(var(--flip, 1) * 100%) 0;
-    scale: calc(1 - var(--squash, 0) * 0.04) calc(1 + var(--squash, 0) * 0.05);
+    z-index: 0;
+  }
+
+  .flip i b {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    left: 14px;
+    top: 14px;
+  }
+
+  .flip i b:nth-child(even) {
+    left: auto;
+    right: 14px;
+  }
+
+  .flip i b:nth-child(n + 3) {
+    top: auto;
+    bottom: 14px;
+  }
+
+  .flip__spring {
+    position: absolute;
+    bottom: 17px;
+    left: 10px;
+    width: calc(50% - 10px);
+    height: 13px;
+    transform-origin: 0 50%;
+    scale: var(--flip, 1) 1;
+    pointer-events: none;
+  }
+
+  .flip__spring + .flip__spring {
+    left: auto;
+    right: 10px;
+    transform-origin: 100% 50%;
+    scale: calc(1 - var(--flip, 1)) 1;
   }
 </style>
 
