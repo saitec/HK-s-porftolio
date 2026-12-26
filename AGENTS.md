@@ -19,21 +19,23 @@ A static Astro site with React islands. See `README.md` for where things are.
 
 ## The look
 
-- Solid black pages, white hairlines, one typeface (thin and lowercase for headings). The page itself never gets a gradient.
-- The hardware looks real: grainy metal, plastic keys, light from above. `--metal`, `--key-top` and `--key-edge` in `src/styles/global.css` do it for small things, `src/lib/solid.ts` for the device.
-- Only lights glow: the sun, the moon, the green screens, the little lamps. Keep the glow small. `--accent` is orange and is for the one thing that matters.
-- Things you press go down when pressed (`.key`).
-- No photos. The device and drawings are code. The clouds and moon are too: `scripts/render-clouds.mjs` makes `public/sky/`, each picture holding light from the left, above and the right, and `src/lib/sky.ts` mixes them for the hour.
+- Everything you touch is see-through plastic with something in it, like the cursors at the top. Those set the look: clear or one strong colour, thick rounded rims, screws, springs, coloured shadows.
+- Two looks. Light is the paper in the cursors' photo, `#faf9fb`. Dark is solid black. The page itself never gets a gradient. Every colour is a `light-dark()` in `src/styles/global.css`.
+- One typeface, thin and lowercase for headings, and hairlines. `--accent` is orange and is for the one thing that matters.
+- Things you press move on springs. On the device that's `Drive` in `src/lib/cursors/drive.ts`, the same springs the cursors use.
+- `public/toys/` is baked, not drawn by hand: change `scripts/oven/bake.py` and run it. `--draft` takes seconds.
 
 ## Tricky parts
 
 - The speaker is 50 by 23, which is 1,150. That is the whole joke, so don't resize the grid.
 - A chapter needs an entry in `src/data/chapters.ts` (its key on the device) and its words in `Manual.astro`. There are eight keys.
-- The device is drawn twice. The real buttons are in `Device.astro` and work alone. `src/lib/solid.ts` measures them, draws a solid one underneath, and they turn see-through. Move a button and the solid one follows.
-- It rests: nothing is drawn when nothing moves. `check-site.mjs` fails if it never stops.
-- `three` is pinned. `src/lib/studio.ts` changes its shaders by matching their text, so a new version means looking hard at the device again.
-- Changed a cloud's shape? Run `scripts/render-clouds.mjs` again.
-- Without a graphics card, or here, you get the flat one. `scripts/graphics.mjs` shows how the scripts force the solid one.
+- `src/lib/cursors/` is somebody else's code (ozzyx.xyz). Keep its motion, timing, sizes and colours as they are. Only `page.ts` and `drive.ts` are ours, and the `uDark` part of `shaders.ts`.
+- One machine draws all the cursors. At the top of the page it draws six. Further down it draws the chapter's one and copies it over.
+- `src/data/toys.json` places the device's buttons on the page and in the 3D model. Change it and bake the device again, or they won't match.
+- A baked picture has 44px of room round it for its shadow (the device has 60, the buttons 34, the fader 20). `.sprite` and `border-image` take that off again.
+- Each baked picture has real transparency, worked out from one render on white and one on black. So the same file is right in both looks.
+- Buttons and cases stretch with `border-image`. Give them whole-pixel sizes or thin joins show.
+- The hour knob changes the look when it crosses six. That is not remembered. The sun at the top is.
 - Sound stays off until the visitor switches it on.
 - Toys load when they scroll into view (`client:visible`). A visitor can touch an input before that, so read its value on mount.
 

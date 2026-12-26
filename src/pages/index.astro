@@ -1,28 +1,25 @@
 ---
 /**
- * The homepage: who Shreyas is, a device (Device) floating among clouds, and under it the manual
+ * The homepage: who Shreyas is, six see-through cursors, a device to look into, and the manual
  * (Manual), a chapter to each of its keys.
  */
 import BaseLayout from '@layouts/BaseLayout.astro';
-import Cloud from '@components/Cloud.astro';
+import Cursors from '@components/Cursors.astro';
 import Device from '@components/Device.astro';
 import Dock from '@components/Dock.astro';
 import Manual from '@components/Manual.astro';
 import { LINKS, PERSON } from '@/data/site';
 
-// The clouds: how wide (px), how far from the stage's foot (%), how long to cross (s), where
-// along the way it starts (0 to 1), and whether it passes in front of the device
+// The clouds: how wide (px), how far from the stage's foot (%), how long to cross (s), where along
+// the way it starts (0 to 1), and whether it passes in front of the device
 const CLOUDS = [
-  { shape: 'tall', width: 300, up: 60, takes: 190, at: 0.86, front: false, tone: '#8b8b87' },
-  { shape: 'small', width: 170, up: 78, takes: 240, at: 0.3, front: false, tone: '#5c5c59' },
-  { shape: 'big', width: 470, up: 34, takes: 150, at: 0.13, front: false, tone: '#fff' },
-  { shape: 'long', width: 420, up: 44, takes: 170, at: 0.6, front: false, tone: '#c4c4c0' },
-  { shape: 'long', width: 560, up: 0, takes: 105, at: 0.22, front: true, tone: '#fff' },
-  { shape: 'big', width: 330, up: 0, takes: 125, at: 0.55, front: true, tone: '#fff' },
-  { shape: 'long', width: 640, up: 0, takes: 115, at: 0.87, front: true, tone: '#fff' },
+  { shape: 'vane', width: 300, up: 74, takes: 190, at: 0.86, front: false },
+  { shape: 'small', width: 150, up: 84, takes: 240, at: 0.42, front: false },
+  { shape: 'rain', width: 380, up: 70, takes: 150, at: 0.2, front: false },
+  { shape: 'vane', width: 250, up: 1, takes: 125, at: 0.3, front: true },
+  { shape: 'rain', width: 300, up: 0, takes: 105, at: 0.62, front: true },
+  { shape: 'small', width: 140, up: 3, takes: 115, at: 0.87, front: true },
 ] as const;
-// The same distances for the modelled clouds: 1 is close
-const TONES = { '#fff': 1, '#c4c4c0': 0.72, '#8b8b87': 0.46, '#5c5c59': 0.26 };
 
 // Who this site is about, for search engines and agents (JSON-LD): only what the page says
 const structuredData = {
@@ -38,25 +35,24 @@ const structuredData = {
 
 <BaseLayout title="Home" description="Shreyas H Karanth, a product manager in Bengaluru who used to be the engineer. He writes things down.">
   <section class="intro" aria-labelledby="intro-name">
-    <h1 id="intro-name">{PERSON.name}</h1>
     <div class="intro__text">
+      <h1 id="intro-name">{PERSON.name}</h1>
       <p class="intro__role">{PERSON.role}</p>
       <p>I build enterprise software, the kind where the person who buys it and the person who uses it have never met.</p>
       <p>I joined <a href="https://soroco.com/" target="_blank" rel="noopener noreferrer">Soroco</a> as an intern in 2016 and became a tech lead. Then I moved to product, so now when the code breaks I'm not allowed to fix it.</p>
       <p>I don't really talk much. I write things down instead, and some of it turned into <a href="/thinking/">things you can poke</a>.</p>
     </div>
+    <Cursors />
   </section>
 
   <div class="stage" data-stage data-sky="day">
     <div class="disc" aria-hidden="true">
-      <div class="disc__sun"></div>
-      <div class="disc__moon" data-sky-shape="moon" data-from="/sky/"></div>
+      <img class="disc__sun" src="/toys/sun.webp" alt="" />
+      <img class="disc__moon" src="/toys/moon.webp" alt="" />
     </div>
     {
-      CLOUDS.map(({ shape, width, up, takes, at, front, tone }, i) => (
-        <div class="cloud" data-cloud style={`--w:${width}px;--up:${up}%;--takes:${takes}s;--at:${at};z-index:${front ? 3 : 1};color:${tone}`}>
-          <Cloud shape={shape} id={`cloud-${i}`} tone={TONES[tone]} />
-        </div>
+      CLOUDS.map(({ shape, width, up, takes, at, front }) => (
+        <img class="cloud" data-cloud src={`/toys/cloud-${shape}.webp`} alt="" style={`--w:${width}px;--up:${up}%;--takes:${takes}s;--at:${at};z-index:${front ? 3 : 1}`} />
       ))
     }
     <Device />
@@ -69,122 +65,87 @@ const structuredData = {
 
 <style>
   .intro {
-    position: relative;
-    z-index: 1;
     display: grid;
-    gap: 28px 40px;
-    padding: clamp(16px, 2.6vh, 40px) var(--gutter) 0;
+    gap: 24px clamp(24px, 5vw, 88px);
+    padding: clamp(8px, 2vh, 32px) var(--gutter) 0;
+    /* Sideways only: the cursors' canvas is a little bigger than they are */
+    overflow-x: clip;
   }
 
   h1 {
-    font-size: clamp(46px, 7.4vw, 104px);
+    margin-bottom: clamp(10px, 2vh, 22px);
+    font-size: clamp(46px, 6.6vw, 104px);
   }
 
   .intro__text {
     display: grid;
-    gap: 14px 40px;
-    font-size: 15px;
+    gap: 14px;
+    align-content: center;
+    max-width: 34em;
+    font-size: 16px;
   }
 
-  @media (min-width: 820px) {
-    .intro__text {
-      grid-template-columns: repeat(4, 1fr);
+  @media (min-width: 900px) {
+    .intro {
+      grid-template-columns: 5fr 7fr;
     }
   }
 
   /* The clouds in front lie along the stage's foot, just touching the device */
   .stage {
     position: relative;
-    margin-top: clamp(4px, 1.4vh, 20px);
-    padding: 112px var(--gutter) 128px;
-    /* Sideways only: the sun's glow may spill up behind the words */
-    overflow-x: clip;
+    margin-top: clamp(24px, 5vh, 56px);
+    padding: 132px var(--gutter) 108px;
+    overflow: clip;
   }
 
   .disc {
-    --r: clamp(120px, 14vw, 190px);
+    --r: clamp(150px, 15vw, 210px);
     position: absolute;
     z-index: 0;
-    top: calc(70px - var(--up, 1) * 66px);
+    top: calc(38px - var(--up, 1) * 34px);
     left: calc(4% + var(--t, 0.5) * (92% - var(--r)));
     width: var(--r);
+    aspect-ratio: 1;
+    transition: top 500ms var(--snap), left 500ms var(--snap);
   }
 
-  .disc::before {
-    content: '';
-    display: block;
-    padding-top: 100%;
-  }
-
-  .disc > * {
+  .disc img {
     position: absolute;
     inset: 0;
-    border-radius: 50%;
-    transition: opacity 400ms;
-  }
-
-  /* The sun gives off light: white-hot in the middle, and it spills into the black around it */
-  .disc__sun {
-    background: radial-gradient(circle, #fff3df, #ffd9a8 38%, #ff9a4e 72%, #ff6420 92%, #ff4d12);
-  }
-
-  .disc__sun::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -110%;
-    background: radial-gradient(closest-side, #ff6a2ae0 30%, #ff4d1270 38%, #ff4d1233 52%, #ff4d1212 72%, transparent);
+    width: 100%;
+    height: auto;
+    transition: opacity 400ms, scale 500ms var(--snap);
   }
 
   .disc__moon {
-    box-shadow: 0 0 50px #a9c4ff33, 0 0 140px #7fa2ff2b;
-  }
-
-  .disc__moon :global(canvas) {
-    position: absolute;
-    inset: -1.4%;
-    width: 102.8%;
-    height: 102.8%;
+    scale: 0.86;
   }
 
   [data-sky='day'] .disc__moon,
   [data-sky='night'] .disc__sun {
     opacity: 0;
-  }
-
-  /* The solid device (lib/solid.ts) */
-  .stage :global(.solid) {
-    position: absolute;
-    z-index: 2;
-    max-width: none;
-    opacity: 0;
-    transition: opacity 450ms;
-    pointer-events: none;
-  }
-
-  .stage :global(.solid[data-on]) {
-    opacity: 1;
+    scale: 0.6;
   }
 
   .cloud {
+    --wide: calc(var(--w) * var(--s, 1));
     position: absolute;
-    left: calc(var(--w) * -1);
+    left: calc(var(--wide) * -1);
     bottom: var(--up);
-    width: var(--w);
+    width: var(--wide);
+    height: auto;
     pointer-events: none;
-    translate: calc((100vw + var(--w)) * var(--at)) 0;
+    translate: calc((100vw + var(--wide)) * var(--at)) 0;
   }
 
-  @media (max-width: 819px) {
+  @media (max-width: 1023px) {
     .cloud {
-      --s: 0.62;
-      left: calc(var(--w) * -1 * var(--s));
-      width: calc(var(--w) * var(--s));
-      translate: calc((100vw + var(--w) * var(--s)) * var(--at)) 0;
+      --s: 0.72;
     }
 
     .stage {
-      padding-bottom: 104px;
+      padding-inline: 14px;
     }
   }
 
@@ -199,7 +160,7 @@ const structuredData = {
       translate: 0 0;
     }
     to {
-      translate: calc(100vw + var(--w)) 0;
+      translate: calc(100vw + var(--wide)) 0;
     }
   }
 </style>

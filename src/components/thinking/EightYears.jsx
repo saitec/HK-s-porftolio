@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 const STAGES = [
   { from: 0, to: 2, text: 'learning the basics', color: '#8b8b87' },
   { from: 2, to: 4, text: 'delivering what people expect', color: '#f3f3f0' },
-  { from: 4, to: 9, text: 'maybe doing something new', color: '#ff4d12' },
+  { from: 4, to: 9, text: 'maybe doing something new', color: '#ff5a1a' },
 ];
 const IDEAS = ['product management', 'the violin', 'pottery', 'a startup', 'sourdough', 'Rust'];
 

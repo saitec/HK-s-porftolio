@@ -11,6 +11,10 @@ const at = (path: string) => (Astro.url.pathname.replace(/\/$/, '').endsWith(pat
   <nav aria-label="Pages">
     <a href="/thinking/" aria-current={at('/thinking/')}>things I think</a>
     <a href="/colophon/" aria-current={at('/colophon/')}>colophon</a>
+    <button type="button" class="lamp" role="switch" aria-checked="false" aria-label="Dark" data-theme-switch>
+      <img src="/toys/sun.webp" alt="" />
+      <img src="/toys/moon.webp" alt="" />
+    </button>
   </nav>
 </header>
 
@@ -46,4 +50,45 @@ const at = (path: string) => (Astro.url.pathname.replace(/\/$/, '').endsWith(pat
   [aria-current] {
     color: var(--accent);
   }
+
+  /* The sun by day, the moon by night: press to swap them */
+  .lamp {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 6px -8px 0;
+  }
+
+  /* The pictures have room for a shadow round them: this lets it hang out of the button */
+  .lamp img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 62px;
+    height: auto;
+    max-width: none;
+    translate: -50% -50%;
+    transition: opacity 200ms, scale 420ms var(--spring), rotate 420ms var(--spring);
+  }
+
+  .lamp img:last-child {
+    width: 58px;
+    opacity: var(--dark);
+    scale: calc(0.4 + 0.6 * var(--dark));
+  }
+
+  .lamp img:first-child {
+    opacity: calc(1 - var(--dark));
+    scale: calc(1 - 0.6 * var(--dark));
+    rotate: calc(var(--dark) * 90deg);
+  }
+
+  .lamp:active img {
+    scale: 0.86;
+  }
 </style>
+
+<script>
+  import { startTheme } from '@/lib/theme';
+  startTheme();
+</script>

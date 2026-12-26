@@ -1,375 +1,333 @@
 ---
 /**
  * The device: a speaker with a hole for every note Shreyas counted, a little screen, two knobs, a
- * switch, and a key for each chapter of the manual under it. scripts: lib/device.ts.
- * Without the script the keys are still plain links. lib/solid.ts measures these parts and draws
- * them as a solid thing underneath; then they go see-through ([data-solid]) and only do the work.
+ * switch, and a key for each chapter of the manual under it. What it does is in lib/device.ts.
+ *
+ * It's a see-through box you can look into. The pictures are ray traced (scripts/oven) from the same
+ * measurements that place the buttons here, src/data/toys.json: a wide one, and a tall one for
+ * phones. --u is one of those pixels at the size the device is now.
  */
-import { NOTES } from '@/data/site';
+import toys from '@/data/toys.json';
 import { CHAPTERS } from '@/data/chapters';
+import { NOTES } from '@/data/site';
 
+const { wide, tall, margin, shade, colours } = toys;
 const COLS = 50;
 const ROWS = NOTES / COLS;
 const holes = Array.from({ length: NOTES }, (_, i) => `M${(i % COLS) + 0.22} ${Math.floor(i / COLS) + 0.5}a.28.28 0 1 0 .56 0a.28.28 0 1 0-.56 0`).join('');
-const ticks = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
+
+/** Where something is on both layouts: x, y, width, height */
+type Box = number[];
+const at = (w: Box, t: Box) => ['x', 'y', 'w', 'h'].flatMap((k, i) => [`--${k}1:${w[i]}`, `--${k}2:${t[i]}`]).join(';');
+const round = ([x, y]: Box, r: number): Box => [x - r, y - r, r * 2, r * 2];
+// A smaller knob on the tall one, so it still meets its wheel
+const SMALL = 0.843;
+const speaker = ({ speaker: [x, y, cell] }: typeof wide): Box => [x, y, cell * COLS, cell * ROWS];
+const key = (i: number) => at([...wide.keys[i], ...wide.key], [...tall.keys[i], ...tall.key]);
+const KNOBS = [
+  { id: 'wind', min: 0, max: 10, now: 3, wheel: 'fan' },
+  { id: 'hour', min: 0, max: 24, now: 12, wheel: 'clockwheel' },
+];
+const keys = [...CHAPTERS.map(({ id, key, title }) => ({ href: `#${id}`, name: key, title })), { href: '/thinking/', name: 'toys', title: 'things I think' }];
+const PALE = ['clear'];
+const LIGHT = ['orange', 'lime', 'yellow'];
 ---
 
 <div class="device" data-device>
-  <div class="device__speaker" role="slider" tabindex="0" aria-label="The notes" aria-valuemin="1" aria-valuemax={NOTES} aria-valuenow="1" data-speaker data-cols={COLS} data-rows={ROWS}>
+  <picture>
+    <source media="(max-width: 1023px)" srcset="/toys/device-tall.webp" />
+    <img class="part shell" src="/toys/device-wide.webp" alt="" style={at([-shade, -shade, wide.size[0] + shade * 2, wide.size[1] + shade * 2], [-shade, -shade, tall.size[0] + shade * 2, tall.size[1] + shade * 2])} />
+  </picture>
+
+  <div class="part speaker" style={at(speaker(wide), speaker(tall))} role="slider" tabindex="0" aria-label="The notes" aria-valuemin="1" aria-valuemax={NOTES} aria-valuenow="1" data-speaker data-cols={COLS} data-rows={ROWS}>
     <svg viewBox={`0 0 ${COLS} ${ROWS}`} aria-hidden="true">
       <path d={holes}></path>
       <circle r="0" data-hole></circle>
     </svg>
   </div>
 
-  <div class="device__screen"><canvas data-screen aria-hidden="true"></canvas></div>
+  <div class="part screen" style={at(wide.screen, tall.screen)}><canvas data-screen aria-hidden="true"></canvas></div>
 
-  <div class="device__knobs">
-    {
-      [
-        { id: 'wind', label: 'wind', min: 0, max: 10, now: 3 },
-        { id: 'hour', label: 'hour', min: 0, max: 24, now: 12 },
-      ].map(({ id, label, min, max, now }) => (
-        <div class="knob">
-          <svg class="knob__ticks" viewBox="-50 -50 100 100" aria-hidden="true">
-            {ticks.map((turn) => <path d="M0-49V-44" transform={`rotate(${turn})`} />)}
-          </svg>
-          <div class:list={['knob__cap', `knob__cap--${id}`]} role="slider" tabindex="0" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={now} data-knob={id} />
-          <span class="knob__label" aria-hidden="true">{label}</span>
+  {
+    KNOBS.map(({ id, min, max, now, wheel }, i) => (
+      <>
+        <div class="part wheel" style={at(round(wide.wheels[i], 33), round(tall.wheels[i], 33 * SMALL))} data-wheel={id} aria-hidden="true">
+          <img class="sprite" src={`/toys/${wheel}.webp`} alt="" style={`--m:${margin / 66}`} />
         </div>
-      ))
-    }
-    <button type="button" class="switch" role="switch" aria-checked="false" data-sound>
-      <span class="switch__track" aria-hidden="true"></span>
-      <span class="knob__label">sound</span>
-    </button>
-  </div>
+        <div class="part knob" style={at(round(wide.knobs[i], 50), round(tall.knobs[i], 50 * SMALL))} role="slider" tabindex="0" aria-label={id} aria-valuemin={min} aria-valuemax={max} aria-valuenow={now} data-knob={id}>
+          <span class="knob__gear"><img class="sprite" src={`/toys/knob-${id}.webp`} alt="" style={`--m:${margin / 100}`} /></span>
+          <span class="knob__cap"><img class="sprite" src={`/toys/knob-${id}.webp`} alt="" style={`--m:${margin / 100}`} /></span>
+          <i />
+        </div>
+        <span class="part label" aria-hidden="true" style={at([wide.knobs[i][0] - 50, 57, 100, 16], [tall.knobs[i][0] - 50, 388, 100, 16])}>{id}</span>
+      </>
+    ))
+  }
 
-  <nav class="device__keys" aria-label="Chapters">
+  <button type="button" class="part switch" style={at(wide.switch, tall.switch)} role="switch" aria-checked="false" aria-label="sound" data-sound>
+    <span class="thumb" data-thumb aria-hidden="true"><img class="sprite" src="/toys/thumb.webp" alt="" style={`--m:${margin / 24};--mh:${margin / 32}`} /></span>
+  </button>
+  <span class="part label" aria-hidden="true" style={at([wide.switch[0] - 36, 73, 100, 16], [tall.switch[0] - 37, 388, 100, 16])}>sound</span>
+
+  <nav aria-label="Chapters">
     {
-      CHAPTERS.map(({ id, key, title }, i) => (
-        <a href={`#${id}`} data-key={i} data-title={title}>
-          <span class="cap" aria-hidden="true">{i + 1}</span>
-          <span class="key-name">{key}</span>
+      keys.map(({ href, name, title }, i) => (
+        <a class="part key-on" href={href} style={key(i)} data-key={i} data-title={title}>
+          <span class:list={['cap', { pale: PALE.includes(colours[i]), light: LIGHT.includes(colours[i]) }]} data-cap aria-hidden="true">
+            <picture>
+              <source media="(max-width: 1023px)" srcset={`/toys/key-tall-${i + 1}.webp`} />
+              <img class="cap__picture" src={`/toys/key-wide-${i + 1}.webp`} alt="" />
+            </picture>
+            <b>{i < 7 ? i + 1 : <svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 .8v10.4L11 6Z" fill="currentColor" /></svg>}</b>
+          </span>
+          <span class="name">{name}</span>
         </a>
       ))
     }
-    <a href="/thinking/" data-key={CHAPTERS.length} data-title="things I think">
-      <span class="cap cap--go" aria-hidden="true"><svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 .8v10.4L11 6Z" fill="currentColor" /></svg></span>
-      <span class="key-name">toys</span>
-    </a>
   </nav>
 </div>
 
-<style>
+<style define:vars={{ margin }}>
   .device {
-    --gap: 30px;
     position: relative;
     z-index: 2;
-    display: grid;
-    grid-template: 'speaker screen knobs' auto 'keys keys keys' auto / 34fr 40fr auto;
-    gap: 26px var(--gap);
+    container-type: inline-size;
     width: 100%;
     max-width: 1120px;
+    aspect-ratio: 1120 / 436;
     margin: 0 auto;
-    /* Lying back a little. solid.ts leans it and uses the same 2000px */
-    transform: perspective(2000px) rotateX(var(--rx, 13deg)) rotateY(var(--ry, 0deg));
-    transform-style: preserve-3d;
-    padding: var(--gap);
-    border-radius: 20px;
-    background: var(--metal);
-    color: var(--ink);
-    box-shadow: inset 0 1.5px 0 #ffffffb0, inset 0 -1.5px 0 #0000003d, 0 3px 0 #0c0c0c, 0 14px 0 #85867f;
+    transform: perspective(1600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     user-select: none;
     -webkit-user-select: none;
   }
 
-  .device :focus-visible {
-    outline-color: var(--ink);
+  .part {
+    --u: calc(100cqw / 1120);
+    --x: var(--x1);
+    --y: var(--y1);
+    --w: var(--w1);
+    --h: var(--h1);
+    position: absolute;
+    left: calc(var(--x) * var(--u));
+    top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--h) * var(--u));
   }
 
-  .device__speaker {
-    grid-area: speaker;
-    align-self: center;
+  img {
+    display: block;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  /* A picture is bigger than the thing in it by its shadow: --m of the width, --mh of the height */
+  .sprite {
+    position: absolute;
+    left: calc(var(--m) * -100%);
+    top: calc(var(--mh, var(--m)) * -100%);
+    width: calc(100% + var(--m) * 200%);
+    height: calc(100% + var(--mh, var(--m)) * 200%);
+  }
+
+  .speaker {
+    border-radius: 8px;
     cursor: crosshair;
     touch-action: pan-y;
   }
 
-  .device__speaker svg {
+  .speaker svg {
     width: 100%;
+    height: 100%;
     overflow: visible;
   }
 
-  .device__speaker path {
-    fill: #1d1d1b;
+  /* The holes are in the picture. These say how many, and are there to point at */
+  .speaker path {
+    fill: transparent;
   }
 
-  .device__speaker circle {
-    fill: #ffb48f;
-    filter: drop-shadow(0 0 0.5px var(--accent)) drop-shadow(0 0 1.4px var(--accent));
+  .speaker circle {
+    fill: #ff5a1a;
+    filter: drop-shadow(0 0 0.8px #ff5a1a);
   }
 
-  .device__screen {
-    grid-area: screen;
-    position: relative;
-    min-height: 176px;
-    border-radius: 6px;
-    background: radial-gradient(120% 140% at 50% 40%, #04150b, #010302 75%);
-    box-shadow: inset 0 2px 4px #000, 0 0 0 1px #0006, 0 1px 0 1px #fff9;
+  .screen {
+    border-radius: 8px;
     overflow: hidden;
+    /* The dots that aren't lit */
+    background: conic-gradient(at 2.5px 2.5px, transparent 75%, #35ff8d12 0) 0 0 / 3px 3px;
   }
 
-  /* The dots that aren't lit */
-  .device__screen::before {
-    content: '';
-    position: absolute;
-    inset: 14px;
-    background: conic-gradient(at 2.5px 2.5px, transparent 75%, #35ff8d17 0) 0 0 / 3px 3px;
-  }
-
-  /* The glass over them */
-  .device__screen::after {
+  .screen::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(112deg, #ffffff17, #ffffff08 34%, transparent 34.4%);
+    background: linear-gradient(112deg, #ffffff1c, #ffffff0a 34%, transparent 34.4%);
     pointer-events: none;
   }
 
   canvas {
-    filter: drop-shadow(0 0 1.5px #2dff88) drop-shadow(0 0 9px #14e070b0);
     position: absolute;
-    inset: 14px;
-    width: calc(100% - 28px);
-    height: calc(100% - 28px);
+    inset: 10px;
+    width: calc(100% - 20px);
+    height: calc(100% - 20px);
+    filter: drop-shadow(0 0 1.5px #2dff88) drop-shadow(0 0 9px #14e070b0);
   }
 
-  .device__knobs {
-    grid-area: knobs;
-    display: flex;
-    align-items: center;
-    gap: 18px;
+  /* The wheels turn. Their shadow and the light on the knob stay where they are */
+  .wheel,
+  .knob__gear {
+    border-radius: 50%;
+    clip-path: circle(51%);
   }
 
   .knob {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-    width: 96px;
-  }
-
-  .knob__ticks {
-    width: 96px;
-    height: 96px;
-    stroke: var(--ink);
-    stroke-width: 1;
-  }
-
-  .knob__cap {
-    position: absolute;
-    top: 13px;
-    left: 13px;
-    width: 70px;
-    height: 70px;
     border-radius: 50%;
-    background: conic-gradient(from 20deg, #ff8a5c, #e63600 14%, #ff6a35 27%, #d93400 48%, #ff9266 62%, #dd3500 78%, #ff8a5c);
-    box-shadow: inset 0 0 0 2px #0002, 0 10px 14px #0006;
-    rotate: var(--turn, 0deg);
     cursor: grab;
     touch-action: none;
   }
 
-  .knob__cap:active {
+  .knob::before {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    box-shadow: 7px 10px 16px 4px #2a203a38;
+  }
+
+  .knob:active {
     cursor: grabbing;
   }
 
-  .knob__cap--hour {
-    background: conic-gradient(from 20deg, #7a7a77, #2b2b2a 14%, #595957 27%, #262625 48%, #7f7f7b 62%, #2a2a29 78%, #7a7a77);
+  .knob > * {
+    position: absolute;
+    inset: 0;
   }
 
-  .knob__cap::after {
+  .knob__gear,
+  .wheel {
+    rotate: var(--turn, 0deg);
+  }
+
+  .knob__cap {
+    clip-path: circle(34%);
+  }
+
+  .knob i {
+    rotate: var(--turn, 0deg);
+  }
+
+  .knob i::after {
     content: '';
     position: absolute;
-    top: 6px;
+    top: 19%;
     left: calc(50% - 1.5px);
     width: 3px;
-    height: 20px;
+    height: 17%;
+    border-radius: 2px;
     background: #fff;
+    box-shadow: 0 0 2px #0008;
   }
 
-  .knob__label {
+  .label,
+  .name {
+    display: grid;
+    place-items: center;
+    color: var(--text);
     font-size: 13px;
     line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .switch {
-    display: grid;
-    justify-items: center;
-    gap: 24px;
-    min-width: 44px;
-    color: var(--ink);
+    border-radius: 6px;
   }
 
-  .switch__track {
-    position: relative;
-    width: 24px;
-    height: 64px;
-    margin-top: 16px;
-    border-radius: 5px;
-    background: #0e0e0d;
-    box-shadow: inset 0 3px 5px #000, 0 1px 0 #fff9;
-  }
-
-  .switch__track::after {
+  /* Big enough for a finger */
+  .switch::before {
     content: '';
     position: absolute;
-    left: 3px;
-    bottom: 3px;
-    width: 18px;
-    height: 28px;
-    border-radius: 2px;
-    background: var(--cap);
-    transition: translate 160ms var(--snap), background-color 160ms;
+    inset: -8px -12px;
   }
 
-  .switch[aria-checked='true'] .switch__track::after {
-    translate: 0 -30px;
-    background: var(--accent);
+  .thumb {
+    position: absolute;
+    left: 7.1%;
+    bottom: 3%;
+    width: 85.8%;
+    height: 45.7%;
+    translate: 0 calc(var(--on, 0) * -106%);
   }
 
-  .device__keys {
-    grid-area: keys;
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 12px;
-  }
-
-  .device__keys a {
-    display: grid;
-    gap: 12px;
-    color: var(--ink);
-    font-size: 13px;
-    line-height: 1;
+  .key-on {
+    color: var(--text);
     text-decoration: none;
+    border-radius: 14px;
     -webkit-tap-highlight-color: transparent;
   }
 
   .cap {
-    display: flex;
-    align-items: flex-start;
-    height: 74px;
-    padding: 11px 12px;
-    border-radius: 6px;
-    background: var(--key-top);
-    font-size: 15px;
-    box-shadow: var(--key-edge), 0 5px 0 #96968f, 0 9px 10px #0005;
-    transition: translate 80ms, box-shadow 80ms, background-color 80ms;
+    position: absolute;
+    inset: 0;
+    display: block;
+    color: #fff;
+    scale: calc(1 - var(--down, 0) * 0.045);
+    translate: 0 calc(var(--down, 0) * 3px - var(--lift, 0) * 2px);
   }
 
-  .cap--go {
-    background: var(--go-top);
-    box-shadow: var(--key-edge), 0 5px 0 #a82c03, 0 9px 10px #0005;
+  .cap.light {
+    color: #171717;
   }
 
-  a:active .cap,
-  a[data-down] .cap {
-    translate: 0 4px;
-    box-shadow: 0 1px 0 #a3a39e;
+  .cap.pale {
+    color: var(--text);
   }
 
-  a:active .cap--go,
-  a[data-down] .cap--go {
-    box-shadow: 0 1px 0 #a82c03;
+  .cap__picture {
+    position: absolute;
+    left: calc(var(--margin) * -1 * var(--u));
+    top: calc(var(--margin) * -1 * var(--u));
+    width: calc((var(--w) + 2 * var(--margin)) * var(--u));
+    height: calc((var(--h) + 2 * var(--margin)) * var(--u));
   }
 
-  @media (hover: hover) {
-    a:hover .cap:not(.cap--go) {
-      background: #fff;
-    }
+  .cap b {
+    position: absolute;
+    top: 21%;
+    left: 17%;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
   }
 
-  /* ---------- Once the solid one is there ---------- */
-  .device[data-solid],
-  .device[data-solid] :is(.device__screen, .knob__cap, .switch__track, .cap, .cap--go) {
-    background: none;
-    box-shadow: none;
-    transition: none;
-  }
-
-  .device[data-solid] .device__speaker path,
-  .device[data-solid] .knob__cap::after,
-  .device[data-solid] .switch__track::after {
-    display: none;
-  }
-
-  .device[data-solid] .device__screen::before,
-  .device[data-solid] .device__screen::after {
-    opacity: 0.6;
-  }
-
-  .device[data-solid] :is(.device__screen, .device__knobs, .knob, .device__keys, .device__keys a, .switch) {
-    transform-style: preserve-3d;
-  }
-
-  .device[data-solid] .device__screen {
-    overflow: visible;
-    transform: translateZ(-3px);
-  }
-
-  .device[data-solid] .knob__cap {
-    transform: translateZ(22px);
-    rotate: none;
-  }
-
-  .device[data-solid] .cap {
-    transform: translateZ(9px);
-    transition: transform 60ms;
-    translate: none;
-  }
-
-  .device[data-solid] :is(a:active, a[data-down]) .cap {
-    transform: translateZ(1.5px);
-  }
-
-  .device[data-solid] a:hover .cap:not(.cap--go) {
-    background: none;
-  }
-
-  /* After dark the lettering lights up */
-  .key-name,
-  .knob__label,
-  .cap {
-    transition: color 500ms, text-shadow 500ms;
-  }
-
-  :global([data-sky='night']) .device[data-solid] :is(.key-name, .knob__label, .cap:not(.cap--go)) {
-    color: #d8ffe6;
-    text-shadow: 0 0 6px #27ff8690;
-  }
-
-  :global([data-sky='night']) .device[data-solid] .knob__ticks {
-    stroke: #b9ffd4;
+  .name {
+    position: absolute;
+    top: calc(100% + 9 * var(--u));
+    left: 0;
+    right: 0;
   }
 
   @media (max-width: 1023px) {
     .device {
-      --gap: clamp(18px, 4.4vw, 30px);
-      grid-template: 'screen screen' auto 'speaker speaker' auto 'knobs knobs' auto 'keys keys' auto / 1fr 1fr;
-      max-width: 560px;
+      max-width: 440px;
+      aspect-ratio: 350 / 772;
     }
 
-    .device__knobs {
-      justify-content: space-between;
+    .part {
+      --u: calc(100cqw / 350);
+      --x: var(--x2);
+      --y: var(--y2);
+      --w: var(--w2);
+      --h: var(--h2);
     }
 
-    .device__keys {
-      grid-template-columns: repeat(4, 1fr);
-      gap: 20px 10px;
+    .cap b {
+      font-size: 13px;
     }
 
-    .cap {
-      height: 58px;
+    .name {
+      top: calc(100% + 5 * var(--u));
     }
   }
 </style>

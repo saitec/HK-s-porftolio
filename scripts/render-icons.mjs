@@ -10,7 +10,8 @@
  */
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { GRAPHICS, pretend, settled } from './graphics.mjs';
+import { readFile } from 'node:fs/promises';
+import { GRAPHICS } from './graphics.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -19,26 +20,26 @@ const only = process.argv.slice(3);
 const wanted = (path) => !only.length || only.some((name) => path.includes(name));
 const browser = await chromium.launch({ args: GRAPHICS });
 
-/** The orange knob */
-async function icon(path, size, round) {
+/** The see-through arrow, out of the cursors' own pictures */
+async function icon(path, size, paper) {
   if (!wanted(path)) return;
+  const arrow = (await readFile(at('public/craft/cursors/small/arrow.webp'))).toString('base64');
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<style>*{margin:0}</style><svg viewBox="0 0 100 100" width="${size}" height="${size}" style="display:block"><defs><linearGradient id="m" x2="0" y2="1"><stop stop-color="#f1f1ed"/><stop offset="1" stop-color="#b4b5b0"/></linearGradient><radialGradient id="k" cx=".35" cy=".25" r=".9"><stop stop-color="#ff8a55"/><stop offset=".5" stop-color="#ff4d12"/><stop offset="1" stop-color="#cf3200"/></radialGradient></defs><rect width="100" height="100" rx="${round}" fill="url(#m)"/><circle cx="50" cy="54" r="37" fill="#0004"/><circle cx="50" cy="50" r="37" fill="#a82c03"/><circle cx="50" cy="50" r="34" fill="url(#k)"/><g transform="rotate(35 50 50)"><path d="M50 16v24" stroke="#fff" stroke-width="7"/></g></svg>`);
+  await page.setContent(`<style>*{margin:0}body{background:${paper}}img{display:block;width:${paper === 'none' ? 100 : 76}%;margin:${paper === 'none' ? 0 : 12}%}</style><img src="data:image/webp;base64,${arrow}">`);
+  await page.waitForFunction(() => document.images[0].naturalWidth);
   await page.screenshot({ path: at(path), omitBackground: true });
   await page.close();
 }
 
-async function shoot(path, { url = '', width = 1440, height = 900, scale = 2, work = async () => {} }) {
+async function shoot(path, { url = '', width = 1440, height = 900, scale = 2, look = 'light', work = async () => {} }) {
   if (!wanted(path)) return;
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: look });
   await page.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: { current: { temperature_2m: 24 } } }));
-  if (!url) await page.addInitScript(pretend);
   await page.goto(site + url);
   await page.waitForTimeout(800);
-  if (!url) await page.waitForSelector('[data-solid]', { state: 'attached', timeout: 60_000 });
+  if (!url) await page.waitForSelector('[data-state="live"]');
   await work(page);
   await page.waitForTimeout(1800);
-  if (!url) await settled(page);
   await page.screenshot({ path: at(path) });
   await page.close();
 }
@@ -54,20 +55,22 @@ const afternoon = async (page) => {
 const to = (selector, up = 60) => (page) => page.evaluate(([s, y]) => scrollTo({ top: document.querySelector(s).getBoundingClientRect().top + scrollY - y, behavior: 'instant' }), [selector, up]);
 
 await Promise.all([
-  icon('public/favicon.png', 96, 20),
-  icon('public/apple-touch-icon.png', 180, 0),
+  icon('public/favicon.png', 96, 'none'),
+  icon('public/apple-touch-icon.png', 180, '#faf9fb'),
   shoot('public/og-image.png', {
     width: 1200,
     height: 630,
     scale: 1,
     work: async (page) => {
-      await page.addStyleTag({ content: '.bar,.intro__text{display:none!important}.intro{padding-top:34px!important}.stage{margin-top:-24px!important}' });
-      await afternoon(page);
+      await page.addStyleTag({ content: '.bar,.intro__text p:not(.intro__role),.cursors a,.stage{display:none!important}.intro{padding-top:34px!important}' });
+      await page.evaluate(() => dispatchEvent(new Event('resize')));
     },
   }),
-  shoot('docs/home.png', { work: afternoon }),
+  shoot('docs/home.png', {}),
+  shoot('docs/dark.png', { look: 'dark' }),
+  shoot('docs/device.png', { height: 760, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
   shoot('docs/phone.png', { width: 390, height: 844, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
-  shoot('docs/manual.png', { work: to('#switch', 0) }),
+  shoot('docs/manual.png', { look: 'dark', work: to('#switch', 0) }),
   shoot('docs/toys.png', { url: 'thinking/', work: to('.two', 170) }),
 ]);
 await browser.close();

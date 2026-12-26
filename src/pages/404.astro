@@ -1,7 +1,6 @@
 ---
 /** The page for an address with nothing at it: 404 on the little screen, and the way home */
 import BaseLayout from '@layouts/BaseLayout.astro';
-import Cloud from '@components/Cloud.astro';
 import { write } from '@/lib/pixels';
 
 const dots: [number, number][] = [];
@@ -16,15 +15,9 @@ write((x, y) => dots.push([x, y]), '404', 0, 0);
     </svg>
     <p class="lead">I checked all 1,150 notes. This page isn't in them.</p>
     <a class="key" href="/">Go home</a>
-    <div class="lost__cloud"><Cloud shape="long" id="lost-cloud" /></div>
+    <img class="lost__cloud" src="/toys/cloud-rain.webp" alt="" />
   </div>
 </BaseLayout>
-
-<script>
-  import { lightAt } from '@/lib/light';
-  import { startSky } from '@/lib/sky';
-  startSky(lightAt(10.5));
-</script>
 
 <style>
   .lost {
@@ -44,7 +37,8 @@ write((x, y) => dots.push([x, y]), '404', 0, 0);
   .lost__cloud {
     position: absolute;
     right: 0;
-    bottom: 32px;
-    width: min(70%, 520px);
+    bottom: 16px;
+    width: min(80%, 460px);
+    height: auto;
   }
 </style>

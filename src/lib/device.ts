@@ -1,17 +1,17 @@
 /**
- * What the device does: its screen, knobs, speaker, keys, sound, and the sky behind it. How it
- * looks as a solid thing is in solid.ts, which loads later and only where there's a graphics card
- * for it. Everything here works without it.
+ * What the device does: its screen, knobs, speaker, keys, sound, and the sky behind it. Everything
+ * that moves does it on the cursors' springs (lib/cursors/drive.ts).
  */
 import { PERSON } from '@/data/site';
 import { CHAPTERS } from '@/data/chapters';
-import { approach, lightAt, skyAt } from './light';
+import { Drive } from './cursors/drive';
+import { skyAt } from './light';
 import { textWidth, write, type Plot } from './pixels';
-import { startSky } from './sky';
-import type { Pose } from './solid';
+import { setTheme } from './theme';
 
 const WEATHER_URL = `https://api.open-meteo.com/v1/forecast?latitude=${PERSON.coordinates.latitude}&longitude=${PERSON.coordinates.longitude}&current=temperature_2m&timezone=${encodeURIComponent(PERSON.timeZone)}`;
-const PITCH = 3;
+/** Rows of dots on the screen: enough for a line, a clock and a line */
+const ROWS = 46;
 // A pentatonic scale, so any two keys sound fine together
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: PERSON.timeZone });
@@ -24,16 +24,6 @@ function hourNow() {
 
 /** What the bottom line of the screen says while nobody is touching anything */
 const IDLE = ['1,150 notes', 'turn a knob', 'press a key', 'try the dots'];
-
-/** Software graphics would draw the solid device far too slowly to be worth it */
-function hasGraphics() {
-  const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) return false;
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return !/swiftshader|llvmpipe|software|basic render/i.test(name);
-}
 
 export function start() {
   const device = document.querySelector<HTMLElement>('[data-device]');
@@ -50,28 +40,18 @@ export function start() {
   let said = 0;
   let kick = 0;
 
-  // ---------- How everything stands, for the solid device to follow ----------
-  const pose: Pose = { wind: 0, hour: 0, sound: false, down: new Set(), over: -1, reading: -1, light: lightAt(hourNow()), lean: [0, 0] };
-  let poke = () => {};
-
   // ---------- The sky: the sun is up from six to six, the moon does the other half ----------
-  const cloudLight = lightAt(hourNow());
-  const relight = startSky(cloudLight);
-  let turningLight = false;
-  const follow = () => {
-    turningLight = !approach(cloudLight, pose.light, still ? 1 : 0.16);
-    relight();
-    if (turningLight) requestAnimationFrame(follow);
-  };
+  let day: boolean | null = null;
   const sky = () => {
     const hour = picked ?? hourNow();
-    const { day, t, up } = skyAt(hour);
+    const now = skyAt(hour);
+    const { t, up } = now;
     stage.style.setProperty('--t', t.toFixed(4));
     stage.style.setProperty('--up', up.toFixed(4));
-    stage.dataset.sky = day ? 'day' : 'night';
-    pose.light = lightAt(hour);
-    if (!turningLight) follow();
-    poke();
+    stage.dataset.sky = now.day ? 'day' : 'night';
+    // Turn the sun away by hand and the lights go out with it
+    if (picked !== null && day !== null && day !== now.day) setTheme(!now.day);
+    day = now.day;
   };
   const clouds = [...stage.querySelectorAll<HTMLElement>('[data-cloud]')];
   const blow = () => clouds.forEach((cloud) => cloud.getAnimations().forEach((a) => (a.playbackRate = wind / 3)));
@@ -80,18 +60,18 @@ export function start() {
   const screen = find<HTMLCanvasElement>('[data-screen]');
   const ink = screen.getContext('2d')!;
   let cols = 0;
-  let rows = 0;
+  let pitch = 3;
   const size = () => {
     const scale = Math.max(1, Math.round(devicePixelRatio));
-    cols = Math.floor(screen.clientWidth / PITCH);
-    rows = Math.floor(screen.clientHeight / PITCH);
+    pitch = Math.floor((screen.clientHeight / ROWS) * scale) / scale;
+    cols = Math.floor(screen.clientWidth / pitch);
     screen.width = screen.clientWidth * scale;
     screen.height = screen.clientHeight * scale;
     ink.setTransform(scale, 0, 0, scale, 0, 0);
   };
   const plot: Plot = (x, y, accent) => {
     ink.fillStyle = accent ? '#ff7a3d' : '#a6ffc9';
-    ink.fillRect(x * PITCH, y * PITCH, PITCH - 0.5, PITCH - 0.5);
+    ink.fillRect(x * pitch, y * pitch, pitch - 0.5, pitch - 0.5);
   };
   const draw = (now: number) => {
     ink.clearRect(0, 0, screen.clientWidth, screen.clientHeight);
@@ -112,7 +92,7 @@ export function start() {
       said = now;
       fresh = false;
     }
-    write(plot, line, 0, rows - 8, 1, fresh && now - said < 1600);
+    write(plot, line, 0, ROWS - 8, 1, fresh && now - said < 1600);
   };
   let fresh = false;
   const say = (words: string) => {
@@ -140,11 +120,11 @@ export function start() {
     osc.start(at);
     osc.stop(at + long);
   };
+  const thumb = new Drive(0, 420, 24, (x) => sound.style.setProperty('--on', x.toFixed(4)), still);
   sound.addEventListener('click', () => {
     const on = sound.getAttribute('aria-checked') !== 'true';
     sound.setAttribute('aria-checked', String(on));
-    pose.sound = on;
-    poke();
+    thumb.to(on ? 1 : 0);
     if (on) audio ??= new AudioContext();
     if (on) void audio?.resume();
     say(on ? 'sound on' : 'sound off');
@@ -152,40 +132,32 @@ export function start() {
   });
 
   // ---------- Keys ----------
-  device.querySelectorAll<HTMLAnchorElement>('[data-key]').forEach((key) => {
-    const at = Number(key.dataset.key);
-    const over = (is: boolean) => () => {
-      if (is) say(key.dataset.title!);
-      pose.over = is ? at : -1;
-      poke();
-    };
-    const press = (is: boolean) => () => {
-      if (is === pose.down.has(at)) return;
-      pose.down[is ? 'add' : 'delete'](at);
-      poke();
-    };
-    key.addEventListener('pointerenter', (event) => event.pointerType !== 'touch' && over(true)());
-    key.addEventListener('focus', () => key.matches(':focus-visible') && over(true)());
-    for (const end of ['pointerleave', 'blur']) key.addEventListener(end, over(false));
-    key.addEventListener('pointerdown', press(true));
-    for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, press(false));
+  // They go down like the cursors do: hard and quick, and a little past it on the way up
+  const caps = [...device.querySelectorAll<HTMLAnchorElement>('[data-key]')].map((key, at) => {
+    const cap = key.querySelector<HTMLElement>('[data-cap]')!;
+    const down = new Drive(0, 1100, 30, (x) => cap.style.setProperty('--down', x.toFixed(4)), still);
+    const lift = new Drive(0, 220, 14, (x) => cap.style.setProperty('--lift', x.toFixed(4)), still);
+    key.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      say(key.dataset.title!);
+      lift.to(1);
+    });
+    key.addEventListener('focus', () => key.matches(':focus-visible') && say(key.dataset.title!));
+    key.addEventListener('pointerdown', () => down.to(1));
+    for (const end of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(end, () => down.to(0));
+    key.addEventListener('pointerleave', () => lift.to(0));
     key.addEventListener('click', () => {
       say(key.dataset.title!);
       beep(SCALE[at]);
     });
+    return { key, down };
   });
   // 1 to 8 on a keyboard press the same keys, unless someone is typing or holding a modifier
   addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !/^[1-8]$/.test(event.key)) return;
-    const key = device.querySelector<HTMLAnchorElement>(`[data-key="${Number(event.key) - 1}"]`)!;
-    key.dataset.down = '';
-    pose.down.add(Number(event.key) - 1);
-    poke();
-    setTimeout(() => {
-      delete key.dataset.down;
-      pose.down.delete(Number(event.key) - 1);
-      poke();
-    }, 140);
+    const { key, down } = caps[Number(event.key) - 1];
+    down.to(1);
+    setTimeout(() => down.to(0), 140);
     key.click();
   });
 
@@ -203,7 +175,7 @@ export function start() {
     hole.setAttribute('cy', String(Math.floor((note - 1) / across) + 0.5));
     hole.setAttribute('r', '0.62');
     speaker.setAttribute('aria-valuenow', String(note));
-    say(`note ${note.toLocaleString('en')} of 1,150`);
+    say(`${note.toLocaleString('en')} of 1,150`);
   };
   const point = (event: PointerEvent) => {
     const box = speaker.getBoundingClientRect();
@@ -228,13 +200,16 @@ export function start() {
     const cap = find<HTMLElement>(`[data-knob="${name}"]`);
     const min = Number(cap.ariaValueMin);
     const max = Number(cap.ariaValueMax);
+    const wheel = find<HTMLElement>(`[data-wheel="${name}"]`);
+    // 24 teeth on the knob, 16 on the wheel it drives, and half a tooth so they meet
+    const spin = new Drive(0, 300, 22, (x) => {
+      cap.style.setProperty('--turn', `${x.toFixed(2)}deg`);
+      wheel.style.setProperty('--turn', `${(-x * 1.5 + 5).toFixed(2)}deg`);
+    }, still);
     const turn = (next: number, silent = false) => {
       const before = value;
       value = clamp(next, min, max);
-      const turned = -135 + ((value - min) / (max - min)) * 270;
-      cap.style.setProperty('--turn', `${turned}deg`);
-      pose[name] = turned;
-      poke();
+      spin.to(-135 + ((value - min) / (max - min)) * 270);
       cap.setAttribute('aria-valuenow', String(Math.round(value * 10) / 10));
       if (silent) return;
       say(change(value));
@@ -288,29 +263,31 @@ export function start() {
   // ---------- The chapter being read: its lamp is lit here and on the little row of keys ----------
   const dock = document.querySelector<HTMLElement>('[data-dock]');
   const chapters = CHAPTERS.map(({ id }) => document.getElementById(id)).filter((el) => el !== null);
+  let reading = -1;
   const read = () => {
     const line_ = innerHeight * 0.45;
     const at = chapters.findLastIndex((chapter) => chapter.getBoundingClientRect().top < line_);
-    if (at === pose.reading) return;
-    pose.reading = at;
-    poke();
+    if (at === reading) return;
+    reading = at;
     dock?.querySelectorAll('a').forEach((key, i) => key.toggleAttribute('aria-current', i === at));
   };
   addEventListener('scroll', read, { passive: true });
   if (dock) new IntersectionObserver(([entry]) => dock.toggleAttribute('data-out', !entry.isIntersecting && entry.boundingClientRect.top < 0)).observe(device);
 
-  // ---------- It leans a little towards the pointer ----------
+  // ---------- It leans a little towards the pointer, as the cursors do ----------
   if (!still && matchMedia('(hover: hover)').matches) {
-    stage.addEventListener('pointermove', (event) => {
+    const rx = new Drive(0, 160, 18, (x) => device.style.setProperty('--rx', `${x.toFixed(3)}deg`));
+    const ry = new Drive(0, 160, 18, (x) => device.style.setProperty('--ry', `${x.toFixed(3)}deg`));
+    device.addEventListener('pointermove', (event) => {
       // Not while a knob is being turned
       if (event.buttons) return;
-      const box = stage.getBoundingClientRect();
-      pose.lean = [((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1];
-      poke();
+      const box = device.getBoundingClientRect();
+      ry.to(((event.clientX - box.left) / box.width - 0.5) * 4);
+      rx.to((0.5 - (event.clientY - box.top) / box.height) * 5);
     });
-    stage.addEventListener('pointerleave', () => {
-      pose.lean = [0, 0];
-      poke();
+    device.addEventListener('pointerleave', () => {
+      rx.to(0);
+      ry.to(0);
     });
   }
 
@@ -339,16 +316,6 @@ export function start() {
     hour.turn(hourNow(), true);
     sky();
   }, 30_000);
-  // The solid device, once the page itself is ready
-  const solid = async () => {
-    try {
-      if (hasGraphics()) poke = await (await import('./solid')).solidify(device, stage, pose, still);
-    } catch (error) {
-      console.warn('The device stays flat:', error);
-    }
-  };
-  if (document.readyState === 'complete') void solid();
-  else addEventListener('load', () => void solid());
   // The temperature, if the weather service answers. The screen is fine without it
   fetch(WEATHER_URL, { signal: AbortSignal.timeout(6000) })
     .then((response) => response.json())

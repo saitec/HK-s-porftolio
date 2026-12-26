@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GRAPHICS, pretend, settled } from './graphics.mjs';
+import { GRAPHICS } from './graphics.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -28,11 +28,10 @@ const root = `http://localhost:${server.address().port}${base}`;
 const problems = [];
 const need = (ok, words) => ok || problems.push(words);
 const browser = await chromium.launch({ args: GRAPHICS });
-async function visit(path, { solid, ...options }, work) {
+async function visit(path, options, work) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   // The weather is somebody else's server: leave it out
   await context.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: {} }));
-  if (solid) await context.addInitScript(pretend);
   const page = await context.newPage();
   page.setDefaultTimeout(9000);
   page.on('pageerror', (error) => problems.push(`${path || 'home'}: the page threw "${error.message}"`));
@@ -48,40 +47,76 @@ async function visit(path, { solid, ...options }, work) {
 }
 
 const jobs = [
-  // The solid device, on a phone: it's drawn, its screen is cut out of the plate, and it rests
+  // The see-through cursors are drawn, in both looks. With less motion they wait to be pressed
+  ...['light', 'dark'].map((colorScheme) => () =>
+    visit('', { colorScheme, reducedMotion: 'reduce' }, async (page) => {
+      await page.waitForSelector('[data-cursors][data-state="live"]');
+      need((await page.locator('[data-toy]').count()) === 6, 'There are not six cursors');
+      const look = () => page.locator('[data-toy]').nth(4).screenshot();
+      const about = (shot) =>
+        page.evaluate(async (data) => {
+          const image = await createImageBitmap(await (await fetch(data)).blob());
+          const ink = new OffscreenCanvas(60, 60).getContext('2d');
+          ink.drawImage(image, 0, 0, 60, 60);
+          const all = ink.getImageData(0, 0, 60, 60).data;
+          let green = 0;
+          for (let i = 0; i < all.length; i += 4) if (all[i + 1] > 120 && all[i + 2] < all[i + 1] - 70) green++;
+          return { green: green / 3600, corner: all[0] };
+        }, `data:image/png;base64,${shot.toString('base64')}`);
+      // They fade in, and a slow computer gets fewer pixels: wait for it to settle
+      let first = await look();
+      let rests = false;
+      for (let i = 0; i < 20 && !rests; i++) {
+        await page.waitForTimeout(300);
+        const next = await look();
+        rests = next.equals(first);
+        first = next;
+      }
+      const { green, corner } = await about(first);
+      need(green > 0.08, `The move cursor is not there in the ${colorScheme} look (${Math.round(green * 100)}% green)`);
+      need(colorScheme === 'dark' ? corner < 30 : corner > 230, `The page behind the cursors is the wrong colour in the ${colorScheme} look`);
+      need(rests, 'The cursors move by themselves for people who asked for less motion');
+      await page.locator('[data-toy]').nth(4).hover();
+      await page.mouse.down();
+      await page.mouse.up();
+      let moved = false;
+      for (let i = 0; i < 20 && !moved; i++) moved = !first.equals(await look());
+      need(moved, 'Pressing a cursor does nothing');
+    })
+  ),
+  // The lamp in the bar swaps light and dark, and remembers
   () =>
-    visit('', { solid: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 0.5 }, async (page) => {
-      // At noon: after dark the metal is as dim as the screen
-      await page.focus('[data-knob="hour"]');
-      for (const [key, times] of [['ArrowDown', 25], ['ArrowUp', 12]]) for (let i = 0; i < times; i++) await page.keyboard.press(key);
-      need(await settled(page), 'The solid device never stops drawing');
-      const glass = await page.locator('.device__screen').boundingBox();
-      const shot = await page.screenshot({ clip: { x: glass.x + glass.width / 2, y: glass.y + 5, width: 20, height: 4 } });
-      const light = await page.evaluate(async (data) => {
-        const image = await createImageBitmap(await (await fetch(data)).blob());
-        const ink = new OffscreenCanvas(20, 4).getContext('2d');
-        ink.drawImage(image, 0, 0, 20, 4);
-        const all = ink.getImageData(0, 0, 20, 4).data;
-        return all.reduce((sum, v, i) => sum + (i % 4 === 3 ? 0 : v), 0) / 240;
-      }, `data:image/png;base64,${shot.toString('base64')}`);
-      need(light < 90, `The solid device has metal where its screen should be (${Math.round(light)} bright)`);
-      const before = await page.evaluate(() => window.drawn);
-      await page.focus('[data-knob="wind"]');
-      await page.keyboard.press('End');
-      await page.waitForTimeout(1500);
-      need((await page.evaluate(() => window.drawn)) > before, 'Turning a knob does not move the solid one');
+    visit('colophon/', { colorScheme: 'light' }, async (page) => {
+      const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+      need((await paper()) === 'rgb(250, 249, 251)', `The light page is ${await paper()}`);
+      await page.click('[data-theme-switch]');
+      need((await paper()) === 'rgb(0, 0, 0)', `The dark page is ${await paper()}`);
+      await page.reload();
+      need((await paper()) === 'rgb(0, 0, 0)', 'The page forgets which look was picked');
     }),
-  // The clouds are modelled, and the little row of keys follows the reading
+  // Further down, a chapter's cursor still plays, and the little row of keys follows the reading
   () =>
     visit('', {}, async (page) => {
-      await page.waitForFunction(() => [...document.querySelectorAll('[data-sky-shape]')].every((el) => el.hasAttribute('data-ready')));
+      await page.waitForSelector('[data-cursors][data-state="live"]');
       need(!(await page.isVisible('[data-dock]')), 'The little keys are up while the device is on screen');
       await page.evaluate(() => document.querySelector('#switch').scrollIntoView({ behavior: 'instant' }));
       await page.waitForSelector('[data-dock] a[href$="#switch"][aria-current]');
+      await page.waitForFunction(() => {
+        const slot = document.querySelector('#switch [data-slot]');
+        return slot.width > 0 && [...slot.getContext('2d').getImageData(0, 0, slot.width, slot.height).data].some((v) => v > 0);
+      });
       await page.click('[data-dock] a[href$="#writing"]');
       await page.waitForFunction(() => location.hash === '#writing');
       await page.waitForSelector('[data-dock] a[href$="#writing"][aria-current]');
     }),
+  // Every picture there is gets drawn: none is missing or empty
+  ...['', 'thinking/', '404.html'].map((path) => () =>
+    visit(path, {}, async (page) => {
+      await page.waitForLoadState('networkidle');
+      const empty = await page.$$eval('img:not([loading=lazy])', (all) => all.filter((img) => !img.naturalWidth).map((img) => img.src));
+      need(!empty.length, `${path || 'home'}: these pictures are empty: ${empty.join(', ')}`);
+    })
+  ),
   // Nothing scrolls sideways, from a small phone to a laptop, and every link here leads somewhere
   ...['', 'thinking/', 'colophon/'].flatMap((path) =>
     [360, 768, 1440].map((width) => () =>
@@ -90,7 +125,7 @@ const jobs = [
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         need(wide <= 0, `${path || 'home'} scrolls sideways by ${wide}px at ${width}px wide`);
         const spill = await page.evaluate(() =>
-          [...document.querySelectorAll('.toy, .device')].filter((toy) => [...toy.querySelectorAll('*:not(svg *)')].some((el) => el.getBoundingClientRect().right > toy.getBoundingClientRect().right + 1)).map((toy) => toy.className)
+          [...document.querySelectorAll('.toy, .device')].filter((toy) => [...toy.querySelectorAll('*:not(svg *, img)')].some((el) => el.getBoundingClientRect().right > toy.getBoundingClientRect().right + 1)).map((toy) => toy.className)
         );
         need(!spill.length, `${spill.join(', ')} spills out of its card at ${width}px wide`);
         if (width !== 1440) return;
@@ -101,7 +136,7 @@ const jobs = [
   ),
   // The device: a hole for every note, and the parts do what they say
   () =>
-    visit('', {}, async (page) => {
+    visit('', { colorScheme: 'light' }, async (page) => {
       await page.waitForTimeout(500);
       const holes = await page.$eval('[data-speaker] path', (path) => path.getAttribute('d').split('M').length - 1);
       need(holes === 1150, `The speaker has ${holes} holes, not 1,150`);
@@ -117,6 +152,11 @@ const jobs = [
       need((await sky()) === 'night', 'The hour knob at midnight brings no moon');
       await turn('ArrowUp', 12);
       need((await sky()) === 'day', 'The hour knob at noon brings no sun');
+      need((await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)) === 'rgb(250, 249, 251)', 'Noon is dark');
+      const turned = await page.$eval('[data-wheel="hour"]', (el) => el.style.getPropertyValue('--turn'));
+      await turn('ArrowUp', 1);
+      await page.waitForTimeout(400);
+      need(turned !== (await page.$eval('[data-wheel="hour"]', (el) => el.style.getPropertyValue('--turn'))), 'The knob does not drive its wheel');
       const knob = await page.locator('[data-knob="wind"]').boundingBox();
       await page.mouse.move(knob.x + 35, knob.y + 35);
       await page.mouse.down();

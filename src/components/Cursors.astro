@@ -1,0 +1,106 @@
+---
+/**
+ * The six see-through cursors at the top of the homepage: each is a chapter. Pressing one plays it,
+ * its name goes to the chapter. lib/cursors/page.ts runs them; without it they're still pictures.
+ */
+import { CHAPTERS } from '@/data/chapters';
+import { TOYS } from '@/data/cursors';
+---
+
+<ul class="cursors" data-cursors>
+  <canvas aria-hidden="true"></canvas>
+  {
+    TOYS.map(({ name, file, cursor, chapter }) => {
+      const { title } = CHAPTERS.find(({ id }) => id === chapter)!;
+      return (
+        <li>
+          <button type="button" aria-label={`Play ${name}`} style={{ cursor }} data-toy>
+            <img src={`/craft/cursors/small/${file}.webp`} alt="" width="400" height="400" />
+          </button>
+          <a href={`#${chapter}`}>{title}</a>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .cursors {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-content: center;
+  }
+
+  canvas {
+    position: absolute;
+    z-index: 0;
+    top: -60px;
+    left: -60px;
+    opacity: 0;
+    transition: opacity 500ms;
+    pointer-events: none;
+  }
+
+  [data-state='live'] canvas {
+    opacity: 1;
+  }
+
+  li {
+    position: relative;
+    display: grid;
+    justify-items: center;
+  }
+
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1 / 0.94;
+    border-radius: 32px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible {
+    outline-offset: -14px;
+  }
+
+  img {
+    width: 82%;
+    height: auto;
+    transition: opacity 300ms;
+  }
+
+  :is([data-state='loading'], [data-state='live']) img {
+    opacity: 0;
+  }
+
+  a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: -8px;
+    padding: 0 12px;
+    font-size: 14px;
+    text-transform: lowercase;
+    text-decoration: none;
+    text-align: center;
+  }
+
+  @media (max-width: 519px) {
+    .cursors {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { startCursors } from '@/lib/cursors/page';
+  startCursors();
+</script>

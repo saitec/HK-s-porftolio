@@ -1,5 +1,4 @@
-/* One typeface, one accent, hairlines on black. The only light things are the hardware, which
-   looks like metal and plastic under a lamp, and what glows. */
+/* One typeface, one accent, hairlines, and see-through plastic. White paper or solid black. */
 @font-face {
   font-family: 'Inter Tight';
   src: url('/fonts/inter-tight/inter-tight.woff2') format('woff2');
@@ -8,25 +7,39 @@
 }
 
 :root {
-  --black: #000;
-  --white: #fff;
-  --quiet: #9c9c98;
-  --line: #333331;
-  --panel: #111110;
-  --shell: #d9d9d5;
-  --shell-edge: #b4b4af;
-  --cap: #f3f3f0;
-  --ink: #161615;
-  --accent: #ff4d12;
-  --lamp: #5dffa2;
-  /* Metal and plastic: light from above, a bright edge, and grain. For parts too small for lib/solid.ts */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.7' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
-  --metal: var(--grain), linear-gradient(168deg, #f0f0ec, #cfd0cb 38%, #b9bab5 70%, #c8c9c4);
-  --key-top: radial-gradient(120% 130% at 50% 110%, #fdfcf7, #e9e7df 60%, #dcdad1);
-  --go-top: radial-gradient(120% 130% at 50% 110%, #ff7440, #ff4d12 55%, #ef3f05);
-  --key-edge: inset 0 1px 0 #fffc, inset 0 -1px 1px #0002, inset 1px 0 0 #fff6, inset -1px 0 0 #0001;
+  color-scheme: light dark;
+  --dark: 0;
+  /* The paper is the one in the cursors' photo: lib/cursors/shaders.ts and scripts/oven know it too */
+  --paper: light-dark(#faf9fb, #000);
+  --text: light-dark(#171717, #fff);
+  --quiet: light-dark(#6b6970, #9c9c98);
+  --line: light-dark(#dfdde3, #333331);
+  --faint: light-dark(#9d9aa3, #7a7a76);
+  --accent: light-dark(#d23f00, #ff5a1a);
+  --ink: #171717;
+  --glass: linear-gradient(112deg, #ffffff14, #ffffff06 34%, transparent 34.3%), #0a0d0b;
+  --glass-edge: inset 0 2px 5px #000, 0 0 0 4px #ecebee, 0 0 0 5px #0002, 0 6px 12px #2a203a30;
   --gutter: clamp(20px, 3.4vw, 48px);
   --snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --spring: cubic-bezier(0.3, 1.7, 0.5, 1);
+  /* The cursors, as cursors */
+  --arrow: image-set(url('/craft/cursors/small/arrow-44.png') 1x, url('/craft/cursors/small/arrow-88.png') 2x) 4 3, default;
+  --hand: image-set(url('/craft/cursors/small/hand-44.png') 1x, url('/craft/cursors/small/hand-88.png') 2x) 15 3, pointer;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --dark: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --dark: 1;
+  }
 }
 
 *,
@@ -38,9 +51,8 @@
 }
 
 html {
-  background: var(--black);
-  color: var(--white);
-  color-scheme: dark;
+  background: var(--paper);
+  color: var(--text);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
@@ -76,7 +88,7 @@ button {
 
 a {
   color: inherit;
-  text-decoration-color: #6d6d69;
+  text-decoration-color: var(--faint);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
@@ -99,8 +111,22 @@ strong {
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--black);
+  background: #ff5a1a;
+  color: #000;
+}
+
+@supports (cursor: image-set(url('a.png') 1x) 1 1, auto) {
+  @media (hover: hover) and (pointer: fine) {
+    html {
+      cursor: var(--arrow);
+    }
+
+    a,
+    button,
+    label {
+      cursor: var(--hand);
+    }
+  }
 }
 
 [id] {
@@ -127,31 +153,42 @@ h3 {
   text-wrap: balance;
 }
 
-/* A key you can press: it sits on its shadow and goes down onto it */
+/* A key you can press: a baked picture (scripts/oven) stretched to fit. The corners keep their shape
+   and the shadow hangs outside */
 .key {
+  --pic: url('/toys/pill-clear.webp');
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 56px / 34px stretch;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 6px;
-  background: var(--key-top);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 450;
+  min-height: 48px;
+  padding: 0 22px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
   text-decoration: none;
-  box-shadow: var(--key-edge), 0 4px 0 #8e8e89, 0 8px 10px #0004;
-  transition: translate 90ms, box-shadow 90ms;
+  transition: scale 260ms var(--spring), translate 260ms var(--spring);
 }
 
 .key:active {
-  translate: 0 3px;
-  box-shadow: var(--key-edge), 0 1px 0 #8e8e89, 0 2px 3px #0004;
+  scale: 0.96;
+  translate: 0 2px;
+  transition-duration: 60ms;
+}
+
+.key--orange {
+  --pic: url('/toys/pill-orange.webp');
+  color: var(--ink);
 }
 
 @media (hover: hover) {
   a.key:hover {
-    color: var(--ink);
+    color: inherit;
+  }
+
+  .key:hover:not(:active) {
+    translate: 0 -1px;
   }
 }
 
@@ -210,7 +247,7 @@ h3 {
 .prose code {
   padding: 1px 6px;
   border-radius: 3px;
-  background: #222220;
+  background: light-dark(#ecebef, #222220);
   font-size: 0.9em;
 }
 

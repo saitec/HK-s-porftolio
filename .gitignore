@@ -39,3 +39,4 @@ skills-lock.json
 
 # Scenes and recordings of my dp-site-video skill (videos/ is free for the site's own)
 video-output/
+__pycache__/

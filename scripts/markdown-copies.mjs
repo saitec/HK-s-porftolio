@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { parseHTML } from 'linkedom';
 import TurndownService from 'turndown';
 
-// Only there on screen: the device, which the manual under it says in words
-const SKIP = ['.device', '[aria-live]'];
+// Only there on screen: the cursors and the device, which the manual under them says in words
+const SKIP = ['.cursors', '.device', '[aria-live]'];
 const DROP = ['script', 'style', 'noscript', 'template', 'svg', 'img', 'picture', 'video', 'audio', 'iframe', 'canvas', 'button', 'form'];
 const INLINE = new Set(['A', 'SPAN', 'STRONG', 'EM', 'B', 'I', 'SMALL', 'TIME', 'MARK', 'CODE']);
 
