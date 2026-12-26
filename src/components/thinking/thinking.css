@@ -126,8 +126,8 @@
   width: min(100%, 300px);
   min-height: 156px;
   padding: 16px;
-  border-radius: 10px;
-  background: var(--c);
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 56px / 34px stretch;
   color: var(--ink);
   font-size: 19px;
   font-weight: 400;
@@ -193,8 +193,8 @@
   left: calc(50% - 8px);
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  background: var(--c);
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 18px / 11px stretch;
 }
 
 @media (max-width: 520px) {
@@ -298,15 +298,26 @@
   align-items: center;
 }
 
-/* A row of lamps, cut to the reading */
+/* A slot, and as much see-through plastic in it as the reading says */
 .two__bars dd {
-  height: 16px;
-  background: repeating-linear-gradient(90deg, var(--text) 0 6px, transparent 6px 9px);
-  clip-path: inset(0 calc(100% - var(--at) * 100%) 0 0);
+  position: relative;
+  height: 28px;
+  border: 0 solid transparent;
+  border-image: url('/toys/well.webp') 112 fill / 32px / 19.5px stretch;
 }
 
-.two__bars dd[data-b] {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px);
+.two__bars dd::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) * var(--at));
+  border: 0 solid transparent;
+  border-image: url('/toys/pill-lime.webp') 112 fill / 25px / 15.2px stretch;
+  transition: width 420ms var(--spring);
+}
+
+.two__bars dd[data-b]::before {
+  border-image-source: url('/toys/pill-orange.webp');
 }
 
 /* ---------- Ten days ---------- */
@@ -331,19 +342,22 @@
 
 .ten__line {
   stroke: var(--accent);
-  stroke-width: 3;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The light along the top of a round rod */
+.ten__shine {
+  stroke: #ffffffa0;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  translate: -0.8px -1.3px;
 }
 
 .ten__line[data-steady] {
-  stroke: #fff;
-}
-
-.ten__dot {
-  fill: var(--accent);
-}
-
-.ten__dot[data-steady] {
-  fill: #fff;
+  stroke: #c9c9cc;
 }
 
 .ten__key {
@@ -401,8 +415,15 @@
 
 .eight__years li {
   min-width: 0;
-  padding-top: 24px;
-  background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 14px no-repeat;
+}
+
+.eight__years li::before {
+  content: '';
+  display: block;
+  height: 34px;
+  margin-bottom: 12px;
+  border: 0 solid transparent;
+  border-image: var(--pic) 112 fill / 40px / 24.3px stretch;
 }
 
 .eight__years b {

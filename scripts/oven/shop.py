@@ -7,9 +7,10 @@ from shapely.geometry import Polygon, Point, box
 from shapely.ops import unary_union
 
 U = 0.01
+EDGE = .20
 AMBIENT = 0.42
 COL = {  # what is left of the light after a thick wall of it (linear)
-    'aqua': (0.01, 0.42, 0.62), 'clear': (0.50, 0.52, 0.56), 'orange': (0.95, 0.24, 0.004), 'purple': (0.22, 0.05, 0.62),
+    'aqua': (0.01, 0.42, 0.62), 'clear': (0.58, 0.60, 0.61), 'orange': (0.95, 0.24, 0.004), 'purple': (0.22, 0.05, 0.62),
     'lime': (0.42, 0.72, 0.01), 'pink': (0.80, 0.04, 0.16), 'smoke': (0.30, 0.32, 0.36), 'red': (0.95, 0.03, 0.02), 'yellow': (1.0, 0.75, 0.02),
 }
 
@@ -32,21 +33,21 @@ def reset(w, h, samples=32, scale=2.0):
     dark = n.new('ShaderNodeBackground'); tc = n.new('ShaderNodeTexCoord'); sep = n.new('ShaderNodeSeparateXYZ'); ramp = n.new('ShaderNodeValToRGB'); mx = n.new('ShaderNodeMixShader'); lp = n.new('ShaderNodeLightPath'); inv = n.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1
     L.new(tc.outputs['Generated'], sep.inputs[0]); L.new(sep.outputs['Z'], ramp.inputs[0])
     e = ramp.color_ramp.elements; e[0].position = 0.0; e[0].color = (.05, .05, .06, 1); e[1].position = 1.0; e[1].color = (.75, .75, .78, 1)
-    for at, v in ((.35, .06), (.6, .22), (.8, .16), (.93, .5)): q = e.new(at); q.color = (v, v, v*1.05, 1)
+    for at, v in ((.12, .03), (.2, .55), (.27, .03), (.42, .04), (.5, .75), (.57, .05), (.72, .10), (.8, .9), (.86, .12), (.95, .55)): q = e.new(at); q.color = (v, v, v*1.05, 1)
     L.new(ramp.outputs[0], dark.inputs[0]); dark.inputs[1].default_value = 1
     L.new(lp.outputs['Is Diffuse Ray'], inv.inputs[1]); L.new(inv.outputs[0], mx.inputs[0]); L.new(bg.outputs[0], mx.inputs[1]); L.new(dark.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], n['World Output'].inputs[0])
-    def card(at, size, power, col=(1, 1, 1), sy=None):
+    def card(at, size, power, col=(1, 1, 1), sy=None, sparkle=False):
         l = bpy.data.lights.new('l', 'AREA'); l.shape = 'RECTANGLE'; l.size = size; l.size_y = sy or size; l.energy = power; l.color = col
-        o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = at
+        o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = at; o.visible_diffuse = not sparkle
         d = -np.array(at, float); o.rotation_euler = __import__('mathutils').Vector(d).to_track_quat('-Z', 'Y').to_euler(); return o
     k = max(1.0, max(w, h) * U / 10)
     _m.clear()
-    card((-7 * k, 7.5 * k, 10 * k), 3.2 * k, 900 * k * k, (1, .985, .96))
+    card((-4.6 * k, 6 * k, 12 * k), 4.4 * k, 620 * k * k, (1, .985, .96))
     card((7 * k, 3 * k, 6 * k), 1.2 * k, 150 * k * k, (.95, .97, 1), 6 * k)
     card((-1 * k, -8 * k, 5 * k), 7 * k, 60 * k * k, (1, 1, 1), 1.0 * k)
     # Thin bright strips: the crisp white lines along the edges
-    card((-5 * k, 9 * k, 7 * k), .22 * k, 130 * k * k, (1, 1, 1), 5 * k)
-    card((-9 * k, -1 * k, 8 * k), .2 * k, 90 * k * k, (1, 1, 1), 6 * k)
+    card((-5 * k, 9 * k, 7 * k), .3 * k, 620 * k * k, (1, 1, 1), 5 * k, True)
+    card((-9 * k, -1 * k, 8 * k), .28 * k, 480 * k * k, (1, 1, 1), 6 * k, True)
     return sc
 
 def mat(name, **k):
@@ -67,8 +68,13 @@ def plastic(col, depth=0.34, rough=0.03, bump=True):
     out = n.new('ShaderNodeOutputMaterial')
     c = COL[col]; peak = max(c)
     glass = n.new('ShaderNodeBsdfPrincipled')
-    glass.inputs['Base Color'].default_value = (1, 1, 1, 1); glass.inputs['Transmission Weight'].default_value = 1
-    glass.inputs['Roughness'].default_value = rough; glass.inputs['IOR'].default_value = 1.46
+    
+    # Steep walls swallow light: the thin dark lines that say "clear plastic"
+    lw = n.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .5; edge = n.new('ShaderNodeValToRGB'); q = edge.color_ramp.elements
+    q[0].position = .30; q[0].color = (1, 1, 1, 1); q[1].position = .92; q[1].color = (*[EDGE * (.35 + .65 * v / peak) for v in c], 1)
+    L.new(lw.outputs['Facing'], edge.inputs[0]); L.new(edge.outputs[0], glass.inputs['Base Color'])
+    glass.inputs['Transmission Weight'].default_value = 1
+    glass.inputs['Roughness'].default_value = rough; glass.inputs['IOR'].default_value = 1.5
     # shadows: light goes through, coloured, and more strongly the steeper the wall
     tr = n.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (*[0.45 + 0.55 * (v / peak) ** 0.55 * peak for v in c], 1)
     lp = n.new('ShaderNodeLightPath'); mx = n.new('ShaderNodeMixShader')
@@ -84,9 +90,9 @@ def plastic(col, depth=0.34, rough=0.03, bump=True):
 PAPER = [(0.955, 0.95, 0.965)]
 def paper():
     return mat('paper', Base_Color=PAPER[0], Roughness=1.0, Specular_IOR_Level=0.0)
-def white(): return mat('white', Base_Color=(0.80, 0.79, 0.775), Roughness=0.36, Subsurface_Weight=0.25, Subsurface_Scale=0.05)
+def white(): return mat('white', Base_Color=(0.74, 0.735, 0.72), Roughness=0.32, Subsurface_Weight=0.25, Subsurface_Scale=0.05)
 def steel(spun=False):
-    m = mat('steel', Base_Color=(0.62, 0.62, 0.63), Metallic=1.0, Roughness=0.24)
+    m = mat('steel', Base_Color=(0.62, 0.62, 0.63), Metallic=1.0, Roughness=0.2)
     if spun:
         p = m.node_tree.nodes['Principled BSDF']; p.inputs['Anisotropic'].default_value = 0.85; p.inputs['Roughness'].default_value = 0.34
         t = m.node_tree.nodes.new('ShaderNodeTangent'); t.direction_type = 'RADIAL'; t.axis = 'Z'; m.node_tree.links.new(t.outputs[0], p.inputs['Tangent'])
@@ -133,11 +139,12 @@ def arc(i0, z0, i1, z1, bulge, n=6):
     return out
 
 def tray(k=1.0, floor=6, top=34):
-    """The profile every toy has: a fat rounded wall with a groove along the top, then a low step, then a thin floor"""
+    """The wall every toy has: a fat bead, a groove, a second bead, two steps down, then a thin floor.
+    Each turn of it is one more bright or dark line running round the edge"""
     # Its whole width is 36 * k: a corner has to be rounder than that, or the inside folds over itself
-    q = lambda a: [(x * k, z) for x, z in a]
-    p = q([(2, 0), (0, 3)] + arc(0, top*.62, 7, top, 'v') + [(11, top)] + arc(11, top, 13.5, top-5*k, 'h', 3) + arc(13.5, top-5*k, 16, top, 'v', 3) + [(18, top)] + arc(18, top, 25, top*.55, 'h') + [(26, floor+6*k)] + arc(26, floor+6*k, 29, floor+3*k, 'v', 3) + [(33, floor+3*k)] + arc(33, floor+3*k, 36, floor, 'h', 3))
-    return p
+    q = lambda a: [(x * k, z) for x, z in a]; mid = floor + (top - floor) * .52; low = floor + (top - floor) * .2; g = min(7 * k, top * .2)
+    return q([(1.6, 0), (0, 2.5)] + arc(0, top * .66, 5, top, 'v', 7) + [(7.4, top)] + arc(7.4, top, 9.4, top - g, 'h', 4) + arc(9.4, top - g, 11.6, top - 1, 'v', 4)
+      + [(14, top - 1)] + arc(14, top - 1, 18.4, mid + 2, 'h', 6) + [(18.8, mid)] + [(21.6, mid)] + arc(21.6, mid, 24, low + 2, 'h', 5) + [(24.4, low)] + [(28, low)] + arc(28, low, 31, floor + 1, 'h', 4) + [(36, floor)])
 
 def screw(x, y, r=14, z=6, turn=None, m=None):
     m = m or steel(); turn = turn if turn is not None else (x * 7 + y * 3) % 90
@@ -145,10 +152,10 @@ def screw(x, y, r=14, z=6, turn=None, m=None):
     cross = [(w, w), (w, s), (-w, s), (-w, w), (-s, w), (-s, -w), (-w, -w), (-w, -s), (w, -s), (w, -w), (s, -w), (s, w)]
     c, si = math.cos(a), math.sin(a)
     hole = Polygon([(c*px - si*py, si*px + c*py) for px, py in cross])
-    # head: a dome, cut
-    dome = loft('screw', disc(r, 48), [(0, 0)] + arc(0, 2, r*.75, r*.42, 'v', 7), m, (x, y), z)
-    cut = loft('cut', np.array(hole.exterior.coords)[:-1] if hole.exterior.is_ccw else np.array(hole.exterior.coords)[:-1][::-1], [(0, r*.12), (0, r)], black(), (x, y), z)
-    b = dome.modifiers.new('b', 'BOOLEAN'); b.object = cut; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'; b.material_mode = 'TRANSFER'; cut.hide_render = True
+    # head: a dome; the cross in it is a dark shape lying just on top, crisp at any size
+    dome = loft('screw', disc(r, 48), [(0, 0)] + arc(0, 2, r*.5, r*.34, 'v', 7), m, (x, y), z)
+    slot = mat('slot', Base_Color=(.02, .02, .024), Roughness=.9, Specular_IOR_Level=.05)
+    cutout(hole.buffer(r*.05, 4), .8, slot, (x, y), z + r*.34 - .1, .2)
     boss = loft('boss', disc(r*1.25, 48), [(0, -1), (0, 1.5), (2, 3), (r*1.1, 3)], white(), (x, y), z-1.6); boss.data.materials[0] = steel()
     return dome
 
@@ -182,6 +189,12 @@ def gear(x, y, r, teeth, m, z=6, h=10, turn=0, spokes=0, extra=None):
     for i in range(spokes):
         a = 2 * math.pi * (i + .5) / spokes + math.radians(turn); g = g.difference(Point(math.cos(a) * r * .52, math.sin(a) * r * .52).buffer(r * .2))
     return cutout(g if extra is None else g.difference(extra), h, m, (x, y), z)
+def ghost(o):
+    """Not there, except for its shadow: for things that turn, whose picture has none"""
+    o.visible_camera = o.visible_glossy = o.visible_transmission = o.visible_diffuse = False; return o
+def rim(poly, m, h=26, floor=13, w=5, z=4, at=(0, 0)):
+    """Any flat shape, holes too, as a raised edge round a lower middle"""
+    cutout(poly.difference(poly.buffer(-w)), h, m, at, z, 1.8); cutout(poly.buffer(-w - .3), floor, m, at, z, 1)
 def ground():
     s = 60; return obj('paper', [(-s, -s, -.02), (s, -s, -.02), (s, s, -.02), (-s, s, -.02)], [(0, 1, 2, 3)], paper())
 def shoot(path):

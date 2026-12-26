@@ -46,5 +46,6 @@ The site updates a few minutes later.
 | "The speaker has ... holes" | Put it back to 50 by 23. It has to be 1,150 |
 | "The key for ... opens nothing" | Its name in `src/data/chapters.ts` and in `src/components/Manual.astro` must match |
 | "Pressing a cursor does nothing" | Something in `src/lib/cursors/` changed. Put it back the way it was |
+| "The page does not start light" | Something reads the computer's own setting. Only `src/lib/theme.ts` decides |
 | Pictures missing on the live site only | A new folder in `public/` has to be added to `ROOTS` in `scripts/base-paths.mjs` |
 | The run is red but your change is tiny | Open it in **Actions** and read the last line. Run it again once if it says it timed out |

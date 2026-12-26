@@ -20,9 +20,11 @@ A static Astro site with React islands. See `README.md` for where things are.
 ## The look
 
 - Everything you touch is see-through plastic with something in it, like the cursors at the top. Those set the look: clear or one strong colour, thick rounded rims, screws, springs, coloured shadows.
+- It always starts light, whatever the computer is set to. Dark is a switch the visitor makes, and `src/lib/theme.ts` remembers it.
 - Two looks. Light is the paper in the cursors' photo, `#faf9fb`. Dark is solid black. The page itself never gets a gradient. Every colour is a `light-dark()` in `src/styles/global.css`.
 - One typeface, thin and lowercase for headings, and hairlines. `--accent` is orange and is for the one thing that matters.
-- Things you press move on springs. On the device that's `Drive` in `src/lib/cursors/drive.ts`, the same springs the cursors use.
+- Things you press move on springs. That's `Drive` in `src/lib/cursors/drive.ts`, the same springs the cursors use, and `drag` in `src/lib/drag.ts` for picking things up. Both know about reduced motion.
+- No flat drawings. A new figure is baked too, put in with `Sprite.astro`, and has one small thing to press or pull.
 - `public/toys/` is baked, not drawn by hand: change `scripts/oven/bake.py` and run it. `--draft` takes seconds.
 
 ## Tricky parts
@@ -32,10 +34,12 @@ A static Astro site with React islands. See `README.md` for where things are.
 - `src/lib/cursors/` is somebody else's code (ozzyx.xyz). Keep its motion, timing, sizes and colours as they are. Only `page.ts` and `drive.ts` are ours, and the `uDark` part of `shaders.ts`.
 - One machine draws all the cursors. At the top of the page it draws six. Further down it draws the chapter's one and copies it over.
 - `src/data/toys.json` places the device's buttons on the page and in the 3D model. Change it and bake the device again, or they won't match.
-- A baked picture has 44px of room round it for its shadow (the device has 60, the buttons 34, the fader 20). `.sprite` and `border-image` take that off again.
+- Parts that turn (gears, wheels, the sun's rays) are baked with `shadow=False` and leave their shadow on what's behind them, so it doesn't turn with them.
+- `src/components/Sky.astro` repeats a few positions from `bake.py` (where the rod and the gears are in a cloud). Change both.
+- A baked picture has 44px of room round it for its shadow (the device has 60, the buttons 34, the fader 20, turning parts 6). `.sprite` and `border-image` take that off again.
 - Each baked picture has real transparency, worked out from one render on white and one on black. So the same file is right in both looks.
 - Buttons and cases stretch with `border-image`. Give them whole-pixel sizes or thin joins show.
-- The hour knob changes the look when it crosses six. That is not remembered. The sun at the top is.
+- The sun is out while the page is light and the moon while it's dark, so at night in Bengaluru a new visitor still sees the sun. The hour knob changes the look when it crosses six. That is not remembered. The sun at the top is.
 - Sound stays off until the visitor switches it on.
 - Toys load when they scroll into view (`client:visible`). A visitor can touch an input before that, so read its value on mount.
 

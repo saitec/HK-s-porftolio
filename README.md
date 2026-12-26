@@ -1,8 +1,27 @@
 # Shreyas H Karanth
 
-![The six see-through cursors, pressed one by one: springs squash, a hand presses its red button, an hourglass flips](docs/gifs/cursors.gif)
+```
+            .-~~~-.                                        \  |  /
+     .--~~~'  o    '~-.                 .-~~~-.          --  (*)  --
+    (    =========     )             .-'   o   '-.         /  |  \
+     '--.|__|__|__|_.-'             (_____________)
+         o  o  o  o
+  .---------------------------------------------------------------.
+  | +                                                           + |
+  |  :::::::::::::::::::   .-------------------.   wind   hour    |
+  |  :::::::::::::::::::   | bengaluru     24° |   (/)    (|)  .  |
+  |  :::::::::::::::::::   |  0 9 : 3 0 ~~~~~~ |   {*}    {o} |#| |
+  |  :::::::::::::::::::   | 1,150 notes       |              '-' |
+  |                    +   '-------------------'   +              |
+  |  [ 1 ]  [ 2 ]  [ 3 ]  [ 4 ]  [ 5 ]  [ 6 ]  [ 7 ]   [ > ]      |
+  |  hello  notes  switch users  8 yrs  doubts essays   toys      |
+  | +                                                           + |
+  '---------------------------------------------------------------'
+```
 
-**See it live: [saitec.github.io/HK-s-porftolio](https://saitec.github.io/HK-s-porftolio/)**
+**HK, this one's yours.** Every screw, spring and cloud in it. Open it here: **[saitec.github.io/HK-s-porftolio](https://saitec.github.io/HK-s-porftolio/)**
+
+![The device under a see-through sky: a cloud is pulled aside and its raindrops bounce, another turns its gears, then the sun is spun and dragged across](docs/gifs/sky.gif)
 
 A personal site for [Shreyas H Karanth](https://www.linkedin.com/in/shreyas-h-karanth/), a product manager in Bengaluru who used to be the engineer.
 
@@ -12,25 +31,67 @@ It talks as Shreyas, using things he has published. New words in his voice need 
 
 ## A look round
 
+![The six see-through cursors, pressed one by one: springs squash, a hand presses its red button, an hourglass flips](docs/gifs/cursors.gif)
+
+**The cursors.** Six see-through ones with little machines in them. Press one and it goes. The name under it takes you to its chapter.
+
 ![The device: the orange knob turns the wind up, the grey one turns the day into night, and the whole page goes dark with it](docs/gifs/device.gif)
 
-- **The cursors.** Six see-through ones with little machines in them. Press one and it goes. The name under it takes you to its chapter
-- **The device.** You can see into this one too. The orange knob is the wind. The grey one is the hour, and moves the sun. Turn it past six and the page goes dark. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them stays at the bottom while you read. Sound is off until you switch it on
-- **Light and dark.** It follows your computer until you press the sun at the top
-- **The manual.** Seven chapters under the device, a key for each
-- **[/thinking/](src/pages/thinking.astro).** Four of his ideas as toys you can press, then links to all seven essays
-- **[/colophon/](src/content/pages/colophon.mdx).** Who made what, and where every fact is from
+**The device.** The orange knob is the wind. The grey one is the hour. Turn it past six and the lights go out. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them stays at the bottom while you read. Sound is off until you switch it on.
+
+**The sky.** You can pick it up. Pull a cloud and its raindrops swing and its gears turn. Tap the sun and it spins. Drag it and the hour goes with it.
+
+**Light and dark.** It always starts light. The sun at the top switches it, and it remembers.
+
+![A see-through auto rickshaw drives along a steel rod, turns round and drives back](docs/gifs/auto.gif)
+
+```
+          ____________
+        _/___________/|_
+       /  |     |  |   |        press it.
+      / __|_ ___|__|___|        it goes to the other end
+    o(_|  .-.     |  .-.|       and turns round
+       '-( + )------( + )
+   ======================================
+```
+
+**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down.
+
+| Eight years, by hand | User is not equal to buyer |
+|---|---|
+| <img src="docs/gifs/eight-years.gif" width="380" alt="Dragging the hand of a pink dial from one to eight. The list under it lights up: learn the basics, do what was expected, something new"> | <img src="docs/gifs/not-equal.gif" width="480" alt="A clear disc marked user is pushed at a blue one marked buyer, which backs away"> |
+
+**[Things I think](src/pages/thinking.astro).** Four of his ideas as toys, then links to all seven essays.
+
+| A toy you can argue with | Even getting lost is fun |
+|---|---|
+| <img src="docs/gifs/two-users.gif" width="430" alt="A fader between two faces made of dots. Slide it and one smiles while the other frowns"> | <img src="docs/gifs/lost.gif" width="430" alt="404 in orange beads. They get out of the pointer's way and spring back"> |
+
+**[The colophon](src/content/pages/colophon.mdx).** Who made what, and where every fact is from.
+
+## Light, dark, small
 
 | Light | Dark |
 |---|---|
 | ![The homepage on white paper: his name in thin letters next to the six cursors](docs/home.jpg) | ![The homepage on black: the plastic glows](docs/dark.jpg) |
-| ![The device: a clear plastic box with coloured keys on springs, and a green screen](docs/device.jpg) | ![The manual, at the chapter about moving from engineering to product](docs/manual.jpg) |
-
-| A toy you can argue with | On a phone |
-|---|---|
-| <img src="docs/gifs/two-users.gif" width="520" alt="A fader between two faces made of dots. Slide it and one smiles while the other frowns"> | <img src="docs/gifs/phone.gif" width="260" alt="Scrolling the site on a phone, in the dark look"> |
+| ![The device by day: a clear box with coloured keys, a green screen and a sun behind it](docs/device.jpg) | ![The device by night, with a purple moon](docs/device-dark.jpg) |
+| ![The auto rickshaw next to his six job titles at one company](docs/auto.jpg) | ![The manual, at the chapter about moving from engineering to product](docs/manual.jpg) |
+| ![The eight-year dial](docs/eight-years.jpg) | <img src="docs/gifs/phone.gif" width="230" alt="Scrolling the site on a phone, in the dark look"> |
 
 There are many more in [the tour](docs/tour.md): every page, laptop and phone, light and dark.
+
+## How the plastic is made
+
+```
+  bake.py             Blender                   one picture            the page
+  .---------.     .-------------.             .------------.      .--------------.
+  | shapes, |     | on white    |   what got  | true see-  |      | right on     |
+  | screws, | --> | paper, then | - through   | through,   | -->  | white, black |
+  | springs |     | on black    |   = alpha > | shadow too |      | or each other|
+  '---------'     '-------------'             '------------'      '--------------'
+```
+
+Nothing is drawn by hand. Each thing is modelled in code and ray traced once. What turns or bounces is a picture of its own, and moves on the same springs as the cursors.
 
 ## Run it
 
@@ -70,7 +131,9 @@ docs/              the pictures in this file, and the tour
 | The list of essays | `src/data/writing.ts` |
 | A toy | `src/components/thinking/` |
 | The colours of the page | the top of `src/styles/global.css` |
-| Where the clouds float | `src/pages/index.astro` |
+| Where the clouds float | `src/components/Sky.astro` |
+| How a cloud or the sun reacts | `src/lib/sky.ts` |
+| What the auto rickshaw, the dial and the two discs do | `src/lib/figures.ts` |
 | How the clouds, the device, the buttons or the sun look | `scripts/oven/bake.py`, then run it (it says how at the top) |
 | Where things sit on the device | `src/data/toys.json`, then bake the device again |
 | What the device does | `src/lib/device.ts` |
@@ -111,6 +174,7 @@ They act like a visitor. They fail, in one plain sentence, if:
 - a cursor doesn't draw, or doesn't move when you press it
 - a key on the device opens nothing, a knob doesn't turn, or light and dark don't switch
 - the speaker has any number of holes except 1,150
+- it starts dark, a cloud doesn't spring back, the sun doesn't move the hour, or the auto rickshaw won't drive
 - things move by themselves for people who asked for less motion
 
 ## New pictures
@@ -162,7 +226,6 @@ The rule both share: this is a real person's site. If Shreyas didn't say it, it 
 - It has been looked at in a phone-sized browser. A real iPhone and a real Android are still to do
 - On a computer with no graphics card, the cursors get a little softer so they can keep up
 - The six cursors have no stated licence. Somebody should ask
-
 
 ## Whose work is this
 

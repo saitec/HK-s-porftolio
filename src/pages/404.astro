@@ -1,5 +1,6 @@
 ---
-/** The page for an address with nothing at it: 404 on the little screen, and the way home */
+/** The page for an address with nothing at it: 404 in plastic beads, which get out of the way */
+import Sprite from '@components/Sprite.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { write } from '@/lib/pixels';
 
@@ -10,35 +11,62 @@ write((x, y) => dots.push([x, y]), '404', 0, 0);
 <BaseLayout title="Page not found" description="There is nothing at this address.">
   <div class="page lost">
     <h1 class="sr-only">Page not found</h1>
-    <svg class="lost__code" viewBox="0 0 17 7" aria-hidden="true">
-      {dots.map(([x, y]) => <circle cx={x + 0.5} cy={y + 0.5} r="0.42" />)}
-    </svg>
+    <div class="lost__code" data-beads aria-hidden="true">
+      {dots.map(([x, y]) => <span class="bead" style={`left:${((x / 17) * 100).toFixed(3)}%;top:${((y / 7) * 100).toFixed(3)}%`}><Sprite name="dot" w={40} h={40} margin={26} /></span>)}
+    </div>
     <p class="lead">I checked all 1,150 notes. This page isn't in them.</p>
     <a class="key" href="/">Go home</a>
-    <img class="lost__cloud" src="/toys/cloud-rain.webp" alt="" />
   </div>
 </BaseLayout>
 
 <style>
   .lost {
-    position: relative;
     display: grid;
     justify-items: start;
-    gap: 28px;
-    overflow: clip;
-    padding-bottom: 260px;
+    gap: 36px;
+    padding-bottom: 120px;
   }
 
   .lost__code {
-    width: min(100%, 720px);
-    fill: var(--accent);
+    position: relative;
+    width: min(100%, 760px);
+    aspect-ratio: 17 / 7;
+    touch-action: none;
   }
 
-  .lost__cloud {
+  .bead {
     position: absolute;
-    right: 0;
-    bottom: 16px;
-    width: min(80%, 460px);
-    height: auto;
+    width: calc(100% / 17 * 0.9);
+    aspect-ratio: 1;
+    translate: var(--dx, 0px) var(--dy, 0px);
   }
 </style>
+
+<script>
+  import { Drive } from '@/lib/cursors/drive';
+  import { calm } from '@/lib/drag';
+
+  const code = document.querySelector<HTMLElement>('[data-beads]')!;
+  const still = calm();
+  const beads = [...code.querySelectorAll<HTMLElement>('.bead')].map((bead) => ({
+    bead,
+    x: new Drive(0, 130, 8, (x) => bead.style.setProperty('--dx', `${x.toFixed(2)}px`), still),
+    y: new Drive(0, 130, 8, (y) => bead.style.setProperty('--dy', `${y.toFixed(2)}px`), still),
+  }));
+  const push = (event: PointerEvent, reach: number, force: number) => {
+    const box = code.getBoundingClientRect();
+    for (const { bead, x, y } of beads) {
+      const dx = bead.offsetLeft + bead.offsetWidth / 2 - (event.clientX - box.left);
+      const dy = bead.offsetTop + bead.offsetHeight / 2 - (event.clientY - box.top);
+      const far = Math.hypot(dx, dy) || 1;
+      const by = far < reach ? (1 - far / reach) * force : 0;
+      x.to((dx / far) * by);
+      y.to((dy / far) * by);
+    }
+  };
+  const back = () => beads.forEach(({ x, y }) => (x.to(0), y.to(0)));
+  addEventListener('pointermove', (event) => push(event, code.clientWidth / 5, code.clientWidth / 11));
+  code.addEventListener('pointerdown', (event) => push(event, code.clientWidth, code.clientWidth / 3));
+  code.addEventListener('pointerleave', back);
+  addEventListener('pointerup', back);
+</script>

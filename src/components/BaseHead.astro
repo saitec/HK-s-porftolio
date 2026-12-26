@@ -27,14 +27,12 @@ const fullTitle = title === 'Home' ? `${PERSON.name} - ${PERSON.role}` : `${titl
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- Light or dark like the computer, unless the visitor picked one before (lib/theme.ts) -->
-<meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#faf9fb" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+<!-- Light, unless the visitor switched to dark before (lib/theme.ts) -->
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#faf9fb" />
 <script is:inline>
   try {
-    const picked = localStorage.getItem('theme');
-    if (picked) document.documentElement.dataset.theme = picked;
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
   } catch {}
 </script>
 <meta name="generator" content={Astro.generator} />

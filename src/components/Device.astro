@@ -120,15 +120,6 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     pointer-events: none;
   }
 
-  /* A picture is bigger than the thing in it by its shadow: --m of the width, --mh of the height */
-  .sprite {
-    position: absolute;
-    left: calc(var(--m) * -100%);
-    top: calc(var(--mh, var(--m)) * -100%);
-    width: calc(100% + var(--m) * 200%);
-    height: calc(100% + var(--mh, var(--m)) * 200%);
-  }
-
   .speaker {
     border-radius: 8px;
     cursor: crosshair;
