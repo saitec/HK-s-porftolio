@@ -59,22 +59,27 @@ export function start() {
   // ---------- The screen ----------
   const screen = find<HTMLCanvasElement>('[data-screen]');
   const ink = screen.getContext('2d')!;
+  // Orange words have their own layer, so they glow orange
+  const hot = find<HTMLCanvasElement>('[data-screen-hot]');
+  const hotInk = hot.getContext('2d')!;
   let cols = 0;
   let pitch = 3;
   const size = () => {
     const scale = Math.max(1, Math.round(devicePixelRatio));
     pitch = Math.floor((screen.clientHeight / ROWS) * scale) / scale;
     cols = Math.floor(screen.clientWidth / pitch);
-    screen.width = screen.clientWidth * scale;
-    screen.height = screen.clientHeight * scale;
-    ink.setTransform(scale, 0, 0, scale, 0, 0);
+    for (const layer of [ink, hotInk]) {
+      layer.canvas.width = screen.clientWidth * scale;
+      layer.canvas.height = screen.clientHeight * scale;
+      layer.setTransform(scale, 0, 0, scale, 0, 0);
+      layer.fillStyle = layer === ink ? '#a6ffc9' : '#ffa36b';
+    }
   };
   const plot: Plot = (x, y, accent) => {
-    ink.fillStyle = accent ? '#ff7a3d' : '#a6ffc9';
-    ink.fillRect(x * pitch, y * pitch, pitch - 0.5, pitch - 0.5);
+    (accent ? hotInk : ink).fillRect(x * pitch, y * pitch, pitch - 0.5, pitch - 0.5);
   };
   const draw = (now: number) => {
-    ink.clearRect(0, 0, screen.clientWidth, screen.clientHeight);
+    for (const layer of [ink, hotInk]) layer.clearRect(0, 0, screen.clientWidth, screen.clientHeight);
     const time = picked === null ? clock.format(new Date()) : `${String(Math.floor(picked) % 24).padStart(2, '0')}:${String(Math.floor((picked % 1) * 60)).padStart(2, '0')}`;
     write(plot, 'bengaluru', 0, 0);
     if (temperature) write(plot, temperature, cols - textWidth(temperature), 0);

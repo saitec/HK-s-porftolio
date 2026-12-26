@@ -1,0 +1,172 @@
+/**
+ * Takes the moving pictures and the tour (docs/gifs, docs/tour, docs/tour.md) from the built site:
+ *
+ *   pnpm build
+ *   pnpm preview --port 4400     (in another terminal)
+ *   node scripts/render-tour.mjs http://localhost:4400/
+ *
+ * Name some to make only those: ... render-tour.mjs <address> cursors thinking
+ * Needs Playwright (NODE_PATH=$(npm root -g) if it is installed globally) and ffmpeg.
+ */
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { GRAPHICS } from './graphics.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const at = (path) => fileURLToPath(new URL(`../docs/${path}`, import.meta.url));
+const site = process.argv[2] ?? 'http://localhost:4400/';
+const only = process.argv.slice(3);
+const wanted = (name) => !only.length || only.some((word) => name.includes(word));
+await mkdir(at('gifs'), { recursive: true });
+await mkdir(at('tour'), { recursive: true });
+const browser = await chromium.launch({ args: GRAPHICS });
+
+async function open({ url = '', width, height, scale = 1, look = 'light', film = false }) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: look });
+  await page.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: { current: { temperature_2m: 24 } } }));
+  // Half past nine in the morning in Bengaluru. For a film the clock only moves when we say so
+  const time = new Date('2026-01-10T04:00:00Z');
+  if (film) await page.clock.install({ time });
+  else await page.clock.setFixedTime(time);
+  await page.goto(site + url);
+  return page;
+}
+const top = (page, selector, up = 0) =>
+  page.evaluate(([s, y]) => scrollTo({ top: document.querySelector(s).getBoundingClientRect().top + scrollY - y, behavior: 'instant' }), [selector, up]);
+const middle = async (page, selector, i = 0) => {
+  const box = await page.locator(selector).nth(i).boundingBox();
+  return [box.x + box.width / 2, box.y + box.height / 2];
+};
+
+const STEP = 50;
+/** One picture for every 50ms of the page's own time, so a slow computer still makes a smooth film */
+async function film(name, options, act) {
+  if (!wanted(name)) return;
+  const page = await open({ ...options, film: true });
+  const { clip, wide = 800 } = options;
+  const folder = await mkdtemp(join(tmpdir(), 'film-'));
+  let n = 0;
+  const settle = async (times) => {
+    for (let i = 0; i < times; i++) {
+      await page.clock.runFor(STEP);
+      await page.waitForTimeout(60);
+    }
+  };
+  const roll = async (frames, each = async () => {}) => {
+    for (let i = 0; i < frames; i++) {
+      await each((i + 1) / frames, i);
+      await page.clock.runFor(STEP);
+      await page.screenshot({ path: join(folder, `${String(n++).padStart(4, '0')}.png`), clip });
+    }
+  };
+  await settle(30);
+  await act(page, roll, settle);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(1000 / STEP), '-i', join(folder, '%04d.png'), '-vf',
+    `scale=${wide}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=200[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, at(`gifs/${name}.gif`)]);
+  await rm(folder, { recursive: true });
+  await page.close();
+  console.log(`${name}.gif, ${n} frames`);
+}
+
+const FILMS = [
+  () => film('cursors', { width: 1440, height: 900, look: 'dark', clip: { x: 650, y: 66, width: 790, height: 556 } }, async (page, roll) => {
+    for (const i of [0, 1, 2, 5, 4, 3]) {
+      const [x, y] = await middle(page, '[data-toy]', i);
+      await page.mouse.move(x, y);
+      await roll(3);
+      await page.mouse.down();
+      await roll(4);
+      await page.mouse.up();
+      await roll(i === 5 ? 26 : 13);
+    }
+  }),
+  () => film('device', { width: 1280, height: 700 }, async (page, roll, settle) => {
+    await top(page, '.stage');
+    await settle(20);
+    /** Pull up on it, like the real thing. It turns by how far you go */
+    const turn = async (id, far, frames) => {
+      const [x, y] = await middle(page, `[data-knob="${id}"]`);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await roll(frames, (t) => page.mouse.move(x, y - far * t));
+      await page.mouse.up();
+    };
+    await roll(6);
+    await turn('wind', 90, 16);
+    await roll(14);
+    await turn('hour', 105, 34);
+    await roll(12);
+    for (const i of [1, 2, 4, 6]) {
+      await page.mouse.move(...(await middle(page, '[data-key]', i)));
+      await roll(7);
+    }
+    await page.mouse.move(640, 690);
+    await roll(12);
+  }),
+  () => film('two-users', { url: 'thinking/', width: 1440, height: 900, clip: { x: 590, y: 90, width: 850, height: 760 }, wide: 640 }, async (page, roll, settle) => {
+    await top(page, '.two', 100);
+    await settle(25);
+    const [x, y] = await middle(page, '.two input[type=range]');
+    const box = await page.locator('.two input[type=range]').boundingBox();
+    const go = (t) => page.mouse.move(x + t * (box.width / 2 - 18), y);
+    await go(0);
+    await page.mouse.down();
+    await roll(5);
+    await roll(16, (t) => go(-t));
+    await roll(10);
+    await roll(26, (t) => go(-1 + 2 * t));
+    await roll(10);
+    await roll(12, (t) => go(1 - t));
+    await page.mouse.up();
+    await roll(6);
+  }),
+  () => film('phone', { width: 390, height: 844, look: 'dark', wide: 320 }, async (page, roll) => {
+    const smooth = (t) => t * t * (3 - 2 * t);
+    const stops = [0, ...(await page.evaluate(() => ['.stage', '#notes', '#switch', '#enterprise'].map((s) => document.querySelector(s).getBoundingClientRect().top + scrollY - 20)))];
+    await roll(12);
+    for (let i = 1; i < stops.length; i++) {
+      await roll(18, (t) => page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), stops[i - 1] + (stops[i] - stops[i - 1]) * smooth(t)));
+      await roll(14);
+    }
+  }),
+];
+
+const PAGES = [
+  ['home', '', 'The homepage', [['top', 'body'], ['device', '.stage'], ['notes', '#notes'], ['switch', '#switch'], ['two-users', '#enterprise'], ['eight-years', '#eight-years'], ['questions', '#questions'], ['essays', '#writing']]],
+  ['thinking', 'thinking/', 'Things I think', [['top', 'body'], ['whose-problem', '.whose'], ['two-users', '.two'], ['ten-days', '.ten'], ['eight-years', '.eight']]],
+  ['colophon', 'colophon/', 'The colophon', [['top', 'body']]],
+  ['lost', '404.html', 'The page for lost people', [['top', 'body']]],
+];
+const LOOKS = [['laptop', { width: 1440, height: 900, scale: 1 }], ['phone', { width: 390, height: 844, scale: 2 }]];
+const SHOTS = PAGES.flatMap(([name, url, , stops]) =>
+  LOOKS.flatMap(([device, size]) => ['light', 'dark'].map((look) => async () => {
+    if (!wanted(name)) return;
+    const page = await open({ url, look, ...size });
+    if (!url) await page.waitForSelector('[data-state="live"]');
+    for (const [stop, selector] of stops) {
+      await top(page, selector, selector === 'body' ? 0 : 30);
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: at(`tour/${name}-${stop}-${device}-${look}.jpg`), type: 'jpeg', quality: 86 });
+    }
+    await page.close();
+  })),
+);
+
+// Two at a time: more than that and a small computer starts dropping things
+const jobs = [...FILMS, ...SHOTS];
+await Promise.all([0, 1].map(async () => { while (jobs.length) await jobs.shift()(); }));
+await browser.close();
+
+if (!only.length) {
+  const words = (stop) => stop.replaceAll('-', ' ');
+  await writeFile(at('tour.md'), `# The tour
+
+Every page, laptop and phone, light and dark. \`scripts/render-tour.mjs\` takes these and writes this file, so change it there.
+
+${PAGES.map(([name, , title, stops]) => `## ${title}\n\n${stops.map(([stop]) => `### ${words(stop)}\n\n| | light | dark |\n|---|---|---|\n${LOOKS.map(([device]) => `| ${device} | ${['light', 'dark'].map((look) => `<img src="tour/${name}-${stop}-${device}-${look}.jpg" width="${device === 'phone' ? 220 : 420}" alt="${title}, ${words(stop)}, ${look}, on a ${device}">`).join(' | ')} |`).join('\n')}`).join('\n\n')}`).join('\n\n')}
+`);
+}

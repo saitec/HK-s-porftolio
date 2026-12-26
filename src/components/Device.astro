@@ -46,7 +46,7 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     </svg>
   </div>
 
-  <div class="part screen" style={at(wide.screen, tall.screen)}><canvas data-screen aria-hidden="true"></canvas></div>
+  <div class="part screen" style={at(wide.screen, tall.screen)}><canvas data-screen aria-hidden="true"></canvas><canvas data-screen-hot aria-hidden="true"></canvas></div>
 
   {
     KNOBS.map(({ id, min, max, now, wheel }, i) => (
@@ -172,6 +172,10 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     width: calc(100% - 20px);
     height: calc(100% - 20px);
     filter: drop-shadow(0 0 1.5px #2dff88) drop-shadow(0 0 9px #14e070b0);
+  }
+
+  [data-screen-hot] {
+    filter: drop-shadow(0 0 1.5px #ff5a1a) drop-shadow(0 0 9px #ff5a1ab0);
   }
 
   /* The wheels turn. Their shadow and the light on the knob stay where they are */

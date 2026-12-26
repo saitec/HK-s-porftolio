@@ -40,7 +40,7 @@ async function shoot(path, { url = '', width = 1440, height = 900, scale = 2, lo
   if (!url) await page.waitForSelector('[data-state="live"]');
   await work(page);
   await page.waitForTimeout(1800);
-  await page.screenshot({ path: at(path) });
+  await page.screenshot({ path: at(path), ...(path.endsWith('.jpg') && { type: 'jpeg', quality: 88 }) });
   await page.close();
 }
 
@@ -62,15 +62,15 @@ await Promise.all([
     height: 630,
     scale: 1,
     work: async (page) => {
-      await page.addStyleTag({ content: '.bar,.intro__text p:not(.intro__role),.cursors a,.stage{display:none!important}.intro{padding-top:34px!important}' });
+      await page.addStyleTag({ content: '.bar,.intro__text p:not(.intro__role),.cursors a,.intro~*,footer{display:none!important}.intro{padding-top:92px!important}' });
       await page.evaluate(() => dispatchEvent(new Event('resize')));
     },
   }),
-  shoot('docs/home.png', {}),
-  shoot('docs/dark.png', { look: 'dark' }),
-  shoot('docs/device.png', { height: 760, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
-  shoot('docs/phone.png', { width: 390, height: 844, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
-  shoot('docs/manual.png', { look: 'dark', work: to('#switch', 0) }),
-  shoot('docs/toys.png', { url: 'thinking/', work: to('.two', 170) }),
+  shoot('docs/home.jpg', {}),
+  shoot('docs/dark.jpg', { look: 'dark' }),
+  shoot('docs/device.jpg', { height: 760, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
+  shoot('docs/phone.jpg', { width: 390, height: 844, work: async (page) => { await afternoon(page); await to('.stage', 0)(page); } }),
+  shoot('docs/manual.jpg', { look: 'dark', work: to('#switch', 0) }),
+  shoot('docs/toys.jpg', { url: 'thinking/', work: to('.two', 170) }),
 ]);
 await browser.close();

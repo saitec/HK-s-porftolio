@@ -6,7 +6,7 @@ A static Astro site with React islands. See `README.md` for where things are.
 
 - `pnpm install`, `pnpm dev`, `pnpm check` (types), `pnpm build`
 - `node scripts/check-site.mjs` after a build: visits every page and presses everything. Needs Playwright (`NODE_PATH=$(npm root -g)` if it is installed globally)
-- After a visible change: `node scripts/render-icons.mjs <address of the preview>` retakes the share picture and the README's screenshots
+- After a visible change: `node scripts/render-icons.mjs <address of the preview>` retakes the share picture and the README's stills, and `node scripts/render-tour.mjs <address>` the GIFs and `docs/tour.md`. Look at them before you push
 
 ## Rules
 

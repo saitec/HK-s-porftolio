@@ -50,7 +50,7 @@ def bake(name, w, h, build, margin=None, quality=86):
     k = np.clip(edge, 0, 1); k = k * k * (3 - 2 * k); a = a * k; ink = ink * k[..., None]
     rgb = np.where(a[..., None] > 0, ink / np.maximum(a, 1e-4)[..., None], 0)
     im = Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255 + .5).astype('uint8'), 'RGBA')
-    im.save(OUT / f'{name}.webp', quality=quality, method=6, alpha_quality=92)
+    im.save(OUT / f'{name}.webp', quality=quality, method=6, alpha_quality=92 if quality > 80 else 80)
     print(f'{name}: {im.size}, {(OUT / f"{name}.webp").stat().st_size // 1024} KB, {time.time() - t:.0f} s', flush=True)
 
 def screen_glass(): return mat('glass', Base_Color=(.003, .006, .004), Roughness=.42, Specular_IOR_Level=.25)
@@ -130,7 +130,7 @@ def clockwheel():
 def thumb(): loft('thumb', rrect(24, 32, 7), [(0, 0), (0, 14)] + arc(0, 14, 3, 18, 'v') + arc(3, 18, 6.4, 16, 'h', 4), solid('orange'), (0, 0), 4)
 
 for name in ('wide', 'tall'):
-    L = D[name]; bake(f'device-{name}', *L['size'], device(L), D['shade'])
+    L = D[name]; bake(f'device-{name}', *L['size'], device(L), D['shade'], 64)
     for i, col in enumerate(D['colours']): bake(f'key-{name}-{i + 1}', *L['key'], key(col, *L['key'], col == 'red'))
 bake('knob-wind', 100, 100, knob('orange')); bake('knob-hour', 100, 100, knob('steel'))
 bake('fan', 66, 66, fan); bake('clockwheel', 66, 66, clockwheel); bake('thumb', 24, 32, thumb)
