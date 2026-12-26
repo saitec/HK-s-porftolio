@@ -131,6 +131,16 @@
   color: #fff;
 }
 
+/* The yellow note's picture, fetched with the page: or its words fly in before it does */
+.whose__top::before {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  background: url('/toys/pill-yellow.webp');
+}
+
 .whose__note {
   z-index: 2;
   display: grid;

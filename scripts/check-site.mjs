@@ -406,6 +406,11 @@ const jobs = [
   () =>
     visit('', { deviceScaleFactor: 2 }, async (page) => {
       need(await comes(() => page.$$eval('.dock a', (all) => all.length === 8 && all.every((el) => /(blob|data):/.test(el.style.borderImage)))), 'The keys at the foot of the page show thin lines when they move');
+      // Zoomed to 200%: twice the dots, half the width
+      const dots = () => page.$eval('.dock a', async (el) => { const image = new Image(); image.src = el.style.borderImage.match(/url\("(.+?)"/)[1]; await image.decode(); return image.naturalWidth / (el.offsetWidth + 34); });
+      const zoom = await page.context().newCDPSession(page);
+      await zoom.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 450, deviceScaleFactor: 4, mobile: false });
+      need(await comes(async () => (await dots()) > 3.9), 'The keys go soft when the page is zoomed in');
     }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));

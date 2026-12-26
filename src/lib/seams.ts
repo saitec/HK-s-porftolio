@@ -121,7 +121,19 @@ function start() {
   new MutationObserver(() => look!()).observe(document.body, { childList: true, subtree: true });
 }
 
-export function startSeams() {
+/** Zoomed in, or moved to a sharper screen: every picture is made again, for the dots there are now */
+let dots = 0;
+function sharpness() {
+  if (dots === devicePixelRatio) return;
+  const first = !dots;
+  dots = devicePixelRatio;
   start();
-  addEventListener('resize', start);
+  if (!first) for (const thing of document.querySelectorAll<HTMLElement>('body *')) if (mine.has(thing)) join(thing).catch(() => {});
+  // Moving to another screen doesn't always count as a resize
+  matchMedia(`(resolution: ${dots}dppx)`).addEventListener('change', sharpness, { once: true });
+}
+
+export function startSeams() {
+  sharpness();
+  addEventListener('resize', sharpness);
 }
