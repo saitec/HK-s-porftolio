@@ -425,7 +425,7 @@
 }
 
 .ten__line {
-  stroke: var(--accent);
+  stroke: #a8300a;
   stroke-width: 8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -433,7 +433,7 @@
 
 /* A round rod: dark below, its own colour, then the light along the top */
 .ten__body {
-  stroke: color-mix(in oklab, var(--accent), #ffd0a0 30%);
+  stroke: #ff6a26;
   stroke-width: 4.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -580,6 +580,23 @@
   translate: var(--plate, 31px) -50%;
 }
 
+/* And the same at the far end, to land on */
+.eight__track canvas + canvas {
+  left: auto;
+  right: 9px;
+}
+
+.eight__track .is-mount + .is-mount {
+  left: auto;
+  right: 3px;
+}
+
+.eight__track .is-plate + .is-plate {
+  left: auto;
+  right: 28px;
+  translate: var(--hit, 0px) -50%;
+}
+
 /* A steel ball, sitting on a spring until you say yes */
 .eight__track b {
   position: absolute;
@@ -662,9 +679,6 @@
 }
 
 .ten__line {
-  filter: drop-shadow(0 0 3px #ff5a1a);
+  filter: drop-shadow(3px 6px 3px #000);
 }
 
-.ten__line[data-steady] {
-  filter: drop-shadow(0 0 3px #fff8);
-}

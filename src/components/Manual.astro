@@ -118,7 +118,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <!-- The hand lights the part of the eight years it points at, in the list under it -->
       <div class="figure dial" data-dial role="slider" tabindex="0" aria-label="Eight years, one mark for each" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
         <Sprite name="dial" w={232} h={232} lazy />
-        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 24.8).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 24.8).toFixed(2)}%`}>{i + 1}</b>)}
+        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 25.7).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 25.7).toFixed(2)}%`}>{i + 1}</b>)}
         <span class="dial__gear"><i><Sprite name="gear-white" w={72} h={72} margin={6} lazy /></i></span>
         <span class="dial__gear dial__gear--small"><i><Sprite name="gear-steel" w={48} h={48} margin={6} lazy /></i></span>
         <span class="dial__hand"><i><Sprite name="hand" w={20} h={96} margin={24} lazy /></i></span>
@@ -239,8 +239,9 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     inset: 0;
     --seen: max(var(--near, 0), -1 * var(--near, 0));
     transform: translateX(calc(var(--near, 0) * 20%)) scaleX(var(--face, 1));
-    /* The front has a nose of its own, so this one goes as soon as you see it */
-    clip-path: inset(-30% -30% -30% min(-60% + var(--seen) * 280%, 15.5%));
+    clip-path: inset(-30% -30% -30% var(--cut, -60%));
+    /* Edge on there's nothing left of it */
+    opacity: clamp(0, (1 - var(--seen)) * 1000, 1);
   }
 
   .auto__front {
@@ -250,8 +251,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     left: 28.6%;
     width: 42.8%;
     aspect-ratio: 124 / 186;
-    transform: translateX(calc(var(--face, 1) * -70%)) scaleX(var(--seen));
-    opacity: clamp(0, var(--seen) * 5 - 0.6, 1);
+    transform: translateX(var(--off, 0%)) scaleX(var(--seen));
     pointer-events: none;
   }
 
@@ -329,7 +329,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     mask-image: conic-gradient(from 232deg at 100% 50%, transparent, #000 30deg, #000 46deg, transparent 76deg);
     background: radial-gradient(96% 60% at 100% 50%, #ffb35c, transparent);
     filter: blur(3px);
-    opacity: calc(var(--lamp, 0) * 0.55);
+    opacity: calc(var(--lamp, 0) * 0.55 * (1 - min(1, var(--seen) * 5)));
     pointer-events: none;
   }
 
@@ -790,7 +790,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     position: absolute;
     bottom: 14px;
     left: 9px;
-    filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.7));
+    filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.22));
     pointer-events: none;
   }
 

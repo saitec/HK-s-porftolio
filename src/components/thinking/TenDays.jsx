@@ -66,14 +66,15 @@ function Gears({ done, name, children }) {
 }
 
 /** Steel rods, screwed together at the end of every day */
-function Rod({ values, t, ...rest }) {
+function Rod({ values, t, under, ...rest }) {
   const path = pathTo(values, t);
   return (
     <>
       <path d={path} className="ten__line" {...rest} />
       <path d={path} className="ten__body" {...rest} />
       <path d={path} className="ten__shine" />
-      {values.slice(0, Math.floor(t) + 1).map((value, i) => (
+      {/* Where two rods meet, one screw holds both */}
+      {values.slice(0, Math.floor(t) + 1).map((value, i) => under && Math.abs(under[i] - value) < 0.06 ? null : (
         <image key={i} href="/toys/screw.webp" x={X(i) - SCREW / 2} y={Y(value) - SCREW / 2} width={SCREW} height={SCREW} />
       ))}
     </>
@@ -111,7 +112,7 @@ export default function TenDays() {
         <text x={-Y(1)} y="22" transform="rotate(-90)" className="ten__day" textAnchor="end">
           done
         </text>
-        <Rod values={STEADY} t={t} data-steady="" />
+        <Rod values={STEADY} under={values} t={t} data-steady="" />
         <Rod values={values} t={t} />
         <image href="/toys/dot-white.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
         <image href="/toys/dot.webp" x={X(t) - BEAD / 2} y={Y(valueAt(values, t)) - BEAD / 2} width={BEAD} height={BEAD} />

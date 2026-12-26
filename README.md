@@ -25,7 +25,7 @@
 
 A personal site for [Shreyas H Karanth](https://www.linkedin.com/in/shreyas-h-karanth/), a product manager in Bengaluru who used to be the engineer.
 
-He once counted his work notes and got to 1,150. So the device on the homepage has a speaker with 1,150 holes. Point at one and the screen tells you which note it is.
+He once counted his work notes and got to 1,150. So the device on the homepage has a speaker with 1,150 holes and two cones behind them. Point at one and the screen tells you which note it is.
 
 It talks as Shreyas, using things he has published. New words in his voice need his yes.
 
@@ -99,7 +99,7 @@ There are many more in [the tour](docs/tour.md): every page, laptop and phone, l
   '---------'     '-------------'             '------------'      '--------------'
 ```
 
-Each thing is modelled in code and ray traced once. Only the springs you can pull are drawn live, so the wire never gets fatter. What turns or bounces is a picture of its own, and moves on the same springs as the cursors.
+Each thing is modelled in code and ray traced once. The auto has a front too, for when it turns round. Only the springs you can pull are drawn live, so the wire never gets fatter. What moves is a picture of its own, on the same springs as the cursors.
 
 ## Run it
 
@@ -228,7 +228,7 @@ The rule both share: this is a real person's site. If Shreyas didn't say it, it 
 
 1. Open the site on your phone and press things
 2. Look at the **Actions** tab. The last run should be green
-3. Has Shreyas written something new, or changed jobs? Ask him, then change `src/data/`
+3. Has Shreyas written something new? Ask him, then change `src/data/`
 
 ## Not perfect yet
 

@@ -85,8 +85,9 @@ async function make(source: string, W: number, H: number, slice: number[], width
 }
 
 let started = false;
+let look: (() => void) | undefined;
 function start() {
-  if (started || !uneven()) return;
+  if (started) return look?.();
   started = true;
   const late = new Map<Element, number>();
   const sizes = new ResizeObserver((entries) => {
@@ -105,15 +106,16 @@ function start() {
       late.set(thing, window.setTimeout(() => join(thing).catch(() => {}), own.url ? 140 : 0));
     }
   });
-  const look = (root: ParentNode) => {
-    for (const thing of root.querySelectorAll<HTMLElement>('body *')) {
+  // On an even screen only what asks for it: very long pieces show a line there too
+  look = () => {
+    for (const thing of document.querySelectorAll<HTMLElement>(uneven() ? 'body *' : '[data-whole]')) {
       if (mine.has(thing) || getComputedStyle(thing).borderImageSource === 'none') continue;
       mine.set(thing, {});
       sizes.observe(thing);
     }
   };
-  look(document);
-  new MutationObserver(() => look(document)).observe(document.body, { childList: true, subtree: true });
+  look();
+  new MutationObserver(() => look!()).observe(document.body, { childList: true, subtree: true });
 }
 
 export function startSeams() {

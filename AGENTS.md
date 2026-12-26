@@ -32,6 +32,7 @@ A static Astro site with React islands. See `README.md` for where things are.
 
 - The speaker is 50 by 23, which is 1,150. That is the whole joke, so don't resize the grid.
 - A chapter needs an entry in `src/data/chapters.ts` (its key on the device) and its words in `Manual.astro`. There are eight keys.
+- The auto has two pictures, `auto` (side) and `front`. When it turns, `figures.ts` narrows one and widens the other: `--face` is the cosine of the turn, `--near` the sine.
 - `src/lib/cursors/` is somebody else's code (ozzyx.xyz). Keep its motion, timing, sizes and colours as they are. Only `page.ts` and `drive.ts` are ours, and the `uDark` part of `shaders.ts`.
 - One machine draws all the cursors. At the top of the page it draws six. Further down it draws the chapter's one and copies it over.
 - `src/data/toys.json` places the device's buttons on the page and in the 3D model. Change it and bake the device again, or they won't match.

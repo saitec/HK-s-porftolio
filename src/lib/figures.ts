@@ -27,7 +27,12 @@ function rickshaw(road: HTMLElement, still: boolean) {
   // Round it goes: --face is the cosine of the turn, --near the sine
   const face = new Drive(1, 95, 15, (x) => {
     put('--face', (Math.abs(x) < 0.01 ? 0.01 : x).toFixed(3));
-    put('--near', (Math.sqrt(Math.max(0, 1 - x * x)) * (x < 0 ? -1 : 1)).toFixed(3));
+    const near = Math.sqrt(Math.max(0, 1 - x * x));
+    put('--near', (near * (x < 0 ? -1 : 1)).toFixed(3));
+    // The front begins where the side ends, and takes the side's own nose away as it comes, in px of 290
+    const end = 145 - 69 * Math.min(1, near / 0.35);
+    put('--cut', near < 0.02 ? '-60%' : `${(((145 - end) / 290) * 100).toFixed(2)}%`);
+    put('--off', `${((-x * end + (x < 0 ? -2 : 2) * near) / 1.24).toFixed(2)}%`);
   }, still);
   const hop = new Drive(0, 520, 9, (y) => put('--hop', y.toFixed(2)), still);
   const lean = new Drive(0, 180, 9, (r) => put('--lean', r.toFixed(2)), still);
@@ -216,7 +221,7 @@ function ruler(input: HTMLInputElement, still: boolean) {
   const body = input.parentElement!;
   const fader = body.querySelector<HTMLElement>('[data-ruler-fader]')!;
   const spring = body.querySelector<HTMLCanvasElement>('[data-ruler-spring]')!;
-  const draw = coil(spring, 24);
+  const draw = coil(spring, 28, 5.4, 2);
   let before = Number(input.value) / 100;
   const tip = new Drive(0, 260, 9, (r) => fader.style.setProperty('--tip', r.toFixed(2)), still);
   const at: Drive = new Drive(before, 420, 19, (x) => {

@@ -102,11 +102,11 @@ export default function TwoUsers() {
       <dl className="two__bars">
         <div>
           <dt>new sales</dt>
-          <dd style={{ '--at': 0.08 + buyer * 0.92 }}><span><i /></span></dd>
+          <dd style={{ '--at': 0.08 + buyer * 0.92 }}><span><i data-whole="" /></span></dd>
         </div>
         <div>
           <dt>renewals</dt>
-          <dd style={{ '--at': 0.08 + user * 0.92 }} data-b=""><span><i /></span></dd>
+          <dd style={{ '--at': 0.08 + user * 0.92 }} data-b=""><span><i data-whole="" /></span></dd>
         </div>
       </dl>
     </div>

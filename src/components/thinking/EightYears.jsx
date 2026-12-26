@@ -28,12 +28,17 @@ function useTrack(answer) {
   useEffect(() => {
     const still = calm();
     const ball = track.current.querySelector('b');
-    const draw = coil(track.current.querySelector('canvas'), 6);
+    const [draw, soften] = [...track.current.querySelectorAll('canvas')].map((canvas) => coil(canvas, 6));
     const place = () => {
-      const end = track.current.clientWidth - 32;
+      const end = track.current.clientWidth - 25 - REST;
       // It sits on the spring, or it's on its way
       const seat = SEAT + REST + push.spring.x;
-      ball.style.setProperty('--x', `${(Math.max(seat, seat + (end - seat) * roll.spring.x) - 3.4).toFixed(2)}px`);
+      const at = Math.max(seat, seat + (end - seat) * roll.spring.x);
+      // The spring at the far end gives when it lands
+      const hit = Math.max(0, Math.min(11, (at - end) * 0.35));
+      ball.style.setProperty('--x', `${(Math.min(at, end + hit) - 3.4).toFixed(2)}px`);
+      soften(REST - 4 - hit);
+      track.current.style.setProperty('--hit', `${hit.toFixed(2)}px`);
       draw(REST - 4 + push.spring.x);
       track.current.style.setProperty('--plate', `${(seat - 6).toFixed(2)}px`);
     };
@@ -104,10 +109,16 @@ export default function EightYears() {
         <span className="is-mount">
           <img className="sprite" src="/toys/m-collar.webp" alt="" style={{ '--m': 0.5, '--mh': 0.3 }} />
         </span>
-        <canvas />
-        <span className="is-plate">
-          <img className="sprite" src="/toys/plate.webp" alt="" style={{ '--m': 1, '--mh': 0.3 }} />
+        <span className="is-mount">
+          <img className="sprite" src="/toys/m-collar.webp" alt="" style={{ '--m': 0.5, '--mh': 0.3 }} />
         </span>
+        <canvas />
+        <canvas />
+        {[0, 1].map((side) => (
+          <span key={side} className="is-plate">
+            <img className="sprite" src="/toys/plate.webp" alt="" style={{ '--m': 1, '--mh': 0.3 }} />
+          </span>
+        ))}
         {/* The first two stages end after 2 and 4 of 9 years, with 4px between them */}
         {['calc((100% - 8px) * 2 / 9 + 2px)', 'calc((100% - 8px) * 4 / 9 + 6px)'].map((at) => (
           <span key={at} className="is-sleeve" style={{ '--at': at }}>
