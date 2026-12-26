@@ -72,8 +72,8 @@
   --out: calc(100% - var(--in));
   mask-image: radial-gradient(circle at var(--in) var(--in), var(--hole)), radial-gradient(circle at var(--out) var(--in), var(--hole)), radial-gradient(circle at var(--in) var(--out), var(--hole)), radial-gradient(circle at var(--out) var(--out), var(--hole));
   mask-composite: intersect;
-  background: light-dark(transparent, rgb(0 0 0 / 0.42));
-  box-shadow: 0 0 14px light-dark(transparent, rgb(0 0 0 / 0.42));
+  background: light-dark(transparent, var(--shade));
+  box-shadow: 0 0 14px light-dark(transparent, var(--shade));
 }
 
 @media (max-width: 640px) {
@@ -94,11 +94,13 @@
 
 .ten {
   --pic: url('/toys/case-orange.webp');
+  --shade: rgb(126 38 0 / 0.55);
   --text: light-dark(var(--ink), #fff);
 }
 
 .eight {
   --pic: url('/toys/case-lime.webp');
+  --shade: rgb(8 78 0 / 0.5);
   --text: light-dark(var(--ink), #fff);
 }
 
@@ -113,6 +115,11 @@
   font-weight: 250;
   letter-spacing: -0.035em;
   line-height: 1.1;
+}
+
+/* On the black screen */
+.whose__end .key {
+  color: #fff;
 }
 
 /* ---------- Whose problem is it? ---------- */
@@ -198,7 +205,7 @@
   position: absolute;
   z-index: 1;
   right: 15px;
-  bottom: 17px;
+  bottom: 34px;
 }
 
 .whose__pile i {
@@ -436,8 +443,9 @@
   font-size: 15px;
 }
 
-.ten__key span {
+.ten__key > span {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;

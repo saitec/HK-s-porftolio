@@ -58,7 +58,7 @@ export default function TwoUsers() {
   const wire = useRef(null);
   const draw = useRef(null);
   useEffect(() => {
-    draw.current ??= coil(wire.current, Math.round(slider.current.clientWidth / 12));
+    draw.current ??= coil(wire.current, Math.round(slider.current.clientWidth / 10), 7, 2.1);
     // From the stop to the back of the thumb
     const pull = () => draw.current((slider.current.value / 100) * (slider.current.clientWidth - 34) + 3);
     pull();

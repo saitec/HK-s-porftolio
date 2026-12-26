@@ -197,6 +197,15 @@ const GEARS = [
     cursor: grabbing;
   }
 
+  /* The same edge the knobs' gears have, white on white */
+  .gear :global(img) {
+    filter: brightness(0.94) drop-shadow(0 0 0.7px rgb(50 40 70 / 0.7));
+  }
+
+  :global([data-theme='dark']) .gear :global(img) {
+    filter: none;
+  }
+
   .gear {
     position: absolute;
     aspect-ratio: 1;

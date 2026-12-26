@@ -19,6 +19,8 @@ const four = (text: string) => {
   const [t, r = t, b = t, l = r] = text.match(/[\d.]+/g)!.map(Number);
   return [t, r, b, l];
 };
+const real = (x: number) => Math.round(x * devicePixelRatio);
+const joined = new Map<string, Promise<string>>();
 const mine = new WeakMap<HTMLElement, { url?: string; size?: string; box?: DOMRect }>();
 
 async function join(thing: HTMLElement) {
@@ -36,11 +38,28 @@ async function join(thing: HTMLElement) {
   const size = `${source} ${wide} ${high} ${devicePixelRatio}`;
   if (!source || own.size === size) return;
   own.size = size;
-  const image = await picture(source);
-  const real = (x: number) => Math.round(x * devicePixelRatio);
   const [W, H] = [real(wide + outset[1] + outset[3]), real(high + outset[0] + outset[2])];
+  // The same thing at the same size was joined before: a new note, a bar that's back
+  const ready = joined.get(size) ?? make(source, W, H, slice, width);
+  joined.set(size, ready);
+  const url = await ready.catch(() => '');
+  if (!url) {
+    joined.delete(size);
+    own.size = undefined;
+    setTimeout(() => join(thing), 1000);
+    return;
+  }
+  if (own.size !== size) return;
+  thing.style.borderImage = `url("${url}") 0 fill / 0 / ${outset.map((x) => `${x}px`).join(' ')} stretch`;
+  own.url = url;
+}
+
+/** The nine pieces as one picture, W by H real pixels */
+async function make(source: string, W: number, H: number, slice: number[], width: number[]) {
+  const image = await picture(source);
   const fit = Math.min(1, W / real(width[1] + width[3]), H / real(width[0] + width[2]));
-  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  // Off screen, because a page's own canvas is only saved when the browser is idle
+  const canvas = new OffscreenCanvas(W, H);
   const pen = canvas.getContext('2d')!;
   const [iw, ih] = [image.naturalWidth, image.naturalHeight];
   const from = { x: [0, slice[3], iw - slice[1], iw], y: [0, slice[0], ih - slice[2], ih] };
@@ -51,14 +70,10 @@ async function join(thing: HTMLElement) {
       const [sw, sh, w, h] = [from.x[i + 1] - from.x[i], from.y[j + 1] - from.y[j], to.x[i + 1] - to.x[i], to.y[j + 1] - to.y[j]];
       if (w > 0 && h > 0) pen.drawImage(image, from.x[i], from.y[j], sw, sh, to.x[i], to.y[j], w, h);
     }
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok));
-  if (!blob || own.size !== size) return;
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(await canvas.convertToBlob());
   // Ready before it's shown, or it would blink
   await Object.assign(new Image(), { src: url }).decode();
-  thing.style.borderImage = `url("${url}") 0 fill / 0 / ${outset.map((x) => `${x}px`).join(' ')} stretch`;
-  if (own.url) setTimeout(URL.revokeObjectURL, 500, own.url);
-  own.url = url;
+  return url;
 }
 
 let started = false;

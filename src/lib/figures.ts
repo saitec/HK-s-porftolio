@@ -212,7 +212,7 @@ function ruler(input: HTMLInputElement, still: boolean) {
   const body = input.parentElement!;
   const fader = body.querySelector<HTMLElement>('[data-ruler-fader]')!;
   const spring = body.querySelector<HTMLCanvasElement>('[data-ruler-spring]')!;
-  const draw = coil(spring, 17);
+  const draw = coil(spring, 24);
   let before = Number(input.value) / 100;
   const tip = new Drive(0, 260, 9, (r) => fader.style.setProperty('--tip', r.toFixed(2)), still);
   const at: Drive = new Drive(before, 420, 19, (x) => {
@@ -246,7 +246,7 @@ function flip(switcher: HTMLElement, still: boolean) {
   const jobs = [...switcher.querySelectorAll<HTMLInputElement>('input')];
   const now = () => (jobs[1].checked ? 1 : 0);
   const key = switcher.querySelector<HTMLElement>('[data-flip-key]')!;
-  const springs = [...switcher.querySelectorAll<HTMLCanvasElement>('[data-flip-spring]')].map((canvas) => coil(canvas, 22));
+  const springs = [...switcher.querySelectorAll<HTMLCanvasElement>('[data-flip-spring]')].map((canvas) => coil(canvas, 26));
   const room = () => switcher.clientWidth / 2 - 6;
   const squash = new Drive(0, 420, 13, (x) => switcher.style.setProperty('--squash', x.toFixed(3)), still);
   const slide: Drive = new Drive(now(), 260, 17, (x) => {

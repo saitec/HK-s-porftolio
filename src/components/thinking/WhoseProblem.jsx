@@ -7,7 +7,7 @@ import { mech, takesTurns } from '@/lib/mech';
  * Nirant Kasliwal.
  */
 const PROBLEMS = [
-  { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: 0, color: 'orange' },
+  { text: "Engineering hit something nobody expected. The release is late.", back: "that's your problem", tilt: 0, color: 'aqua' },
   { text: "Customers aren't biting. Sales is out of ideas.", back: "that's your problem", tilt: 0, color: 'yellow' },
   { text: "Demo's tomorrow. There are no slides. Marketing is slammed.", back: "that's still your problem", tilt: 0, color: 'lime' },
   { text: 'It needs doing. Nobody can say whose job it is.', back: "then it's yours", tilt: 0, color: 'aqua' },
@@ -57,7 +57,7 @@ export default function WhoseProblem(machines) {
     };
     // Next to the machine in your key, on top of the ones already there
     const yours = desks.current.you.getBoundingClientRect();
-    const [yx, yy] = [yours.right - 29 - (from.left + from.width / 2), yours.bottom - 26 - piled.length * 14 - (from.top + from.height / 2)];
+    const [yx, yy] = [yours.right - 29 - (from.left + from.width / 2), yours.bottom - 43 - piled.length * 14 - (from.top + from.height / 2)];
     const end = `translate(${yx}px, ${yy}px) rotate(${problem.tilt * 3}deg) scale(0.1)`;
     if (!still) {
       if (desk === 'you') {

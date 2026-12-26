@@ -140,8 +140,10 @@ def fan():
     for i in range(4):
         a = math.pi / 2 * i; blade = [(6, -3), (15, -11), (26, -9), (28, 0), (24, 6), (14, 5), (6, 3)]
         q = Polygon(blade).buffer(3).buffer(-1.5); c = np.array(q.exterior.coords)[:-1]; c = c if q.exterior.is_ccw else c[::-1]
-        loft('blade', c @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]), [(0, 0), (0, 4)] + arc(0, 4, 1.6, 7.5, 'v', 8), p, (0, 0), 15)
-    screw(0, 0, 8, 22, 45)
+        o = loft('blade', c @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]), [(0, 0), (0, 4)] + arc(0, 4, 1.6, 7.5, 'v', 8), p, (0, 0), 18)
+        # Pitched like a propeller's, so each one catches the light its own way
+        from mathutils import Matrix; o.matrix_world = Matrix.Translation(o.location) @ Matrix.Rotation(math.radians(15), 4, (math.cos(a), math.sin(a), 0))
+    screw(0, 0, 8, 24, 45)
 def clockwheel():
     gear(0, 0, 33, 16, white(), 6, 7)
     half = lambda s: Polygon([(24 * math.cos(t), 24 * math.sin(t)) for t in np.linspace(s, s + math.pi, 40)])
@@ -209,7 +211,7 @@ def rain(at):
 GEARS = ((150, 92, 34, 20, 4), (203, 78, 22, 13, 0))
 def vane(at):
     for x, y, r, _, _ in GEARS: ghost(loft('shade', disc(r * .92), [(0, 0), (0, 8)], white(), at(x, y), 7)); loft('post', disc(6), [(0, 0), (0, 10)], steel(), at(x, y), 4)
-    for x, y in ((58, 72), (110, 119)): screw(*at(x, y), 7, 5)
+    for x, y in ((58, 72), (246, 67)): screw(*at(x, y), 7, 5)
 def small(at):
     X, Y = at(92, 92); screw(X, Y, 6, 5)
 C = D['clouds']
@@ -273,9 +275,9 @@ def auto():
     cutout(body.difference(arches).buffer(-2), 4, plastic('clear', .5), (0, 0), 1, 1)
     green = body.intersection(low).difference(arches).buffer(-1.5).buffer(1.5, 8); puff(green, tray(.38, 10, 30), plastic('lime', .4), (0, 0), 4, .25)
     top = body.difference(low).difference(unary_union([door, window])).buffer(-.8); puff(max(getattr(top, 'geoms', [top]), key=lambda g: g.area), tray(.38, 10, 30), plastic('yellow', .36), (0, 0), 4, .25)
-    top_ = lambda x: 27 + 15 * abs((x - 191) / 97) ** 2.4
+    top_ = lambda x: 32.5 + 11 * abs((x - 191) / 97) ** 2.4
     xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 4) for x in xs[::-1]]).buffer(4, 24); loft('roof', even(roof, 600), [(0, 0), (0, 5)] + arc(0, 5, 3.4, 12, 'v', 10), plastic('yellow', .3), (0, 0), 35)  # above the walls, or it runs through them
-    tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(105.6, 153), 12)], 2.6, steel())
+    tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(105.4, 158), 12)], 2.6, steel())
     # the seat, the handlebar, the spring under the front, the motor in the back
     seat = at([(148, 154), (148, 134), (186, 134), (186, 92), (196, 92), (196, 154)]).buffer(-3).buffer(3, 12); cutout(seat, 16, white(), (0, 0), 5, 2.4)
     tube('bar', [(*P(103, 128), 18), (*P(112, 116), 20), (*P(130, 112), 20)], 2.2, steel()); rod(*P(122, 113.5), *P(134, 111.4), 20, 3.6, black())
@@ -301,7 +303,7 @@ def equals():
 bake('equals', 72, 42, equals, 30)
 bake('slash', 14, 84, lambda: (loft('slash', rrect(12, 82, 5.8), [(0, 0), (0, 7)] + arc(0, 7, 3, 11, 'v'), steel(), (0, 0), 20),), 30)
 def dial():
-    loft('dial', disc(116, 220), tray(.8, 5, 36), plastic('pink', .34))
+    loft('dial', disc(116, 900), tray(.8, 5, 36), plastic('pink', .34))
     # Moulded into the floor, like the arrow's: a ring, and a rib from it to every year
     p = plastic('pink', .3); puff(Point(0, 0).buffer(38, 96).difference(Point(0, 0).buffer(34.6, 96)), [(0, 0), (.3, 5)] + arc(.3, 5, 1.7, 8, 'v'), p, (0, 0), 4, .3)
     for i in range(8):
@@ -312,7 +314,7 @@ def dial():
     for x, y, r in ((0, 0, 20), (-11, -27, 7.4)): ghost(loft('shade', disc(r), [(0, 0), (0, 5)], white(), (x, y), 5))
 bake('dial', 232, 232, dial, fine=2)
 bake('screw', 14, 14, lambda: screw(0, 0, 6, 0, 24), 6)
-bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-7, -20), (7, -20), (3.4, 29), (-3.4, 29)]).buffer(2.4, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
+bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-4.6, -20), (4.6, -20), (1.7, 30), (-1.7, 30)]).buffer(2, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
 def ruler():
     loft('ruler', rrect(380, 58, 20), tray(.46, 4, 26), plastic('purple', .36)); p = white()
     for i in range(37): rod(-162 + i * 9, -9, -162 + i * 9, 1 if i % 6 == 0 else -4, 6, 1.3 if i % 6 == 0 else .7, p if i % 6 == 0 else steel())

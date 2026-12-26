@@ -33,7 +33,7 @@ function useTrack(answer) {
       const end = track.current.clientWidth - 32;
       // It sits on the spring, or it's on its way
       const seat = SEAT + REST + push.spring.x;
-      ball.style.setProperty('--x', `${Math.max(seat, seat + (end - seat) * roll.spring.x).toFixed(2)}px`);
+      ball.style.setProperty('--x', `${(Math.max(seat, seat + (end - seat) * roll.spring.x) - 1.6).toFixed(2)}px`);
       draw(REST - 4 + push.spring.x);
       track.current.style.setProperty('--plate', `${(seat - 6).toFixed(2)}px`);
     };
