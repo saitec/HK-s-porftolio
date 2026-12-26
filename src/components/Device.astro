@@ -194,6 +194,11 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     rotate: var(--turn, 0deg);
   }
 
+  /* Kept as they were drawn: without this a browser may redraw them small, and soft, as they turn */
+  :is(.wheel, .knob__gear) {
+    will-change: transform;
+  }
+
   /* White teeth on a white floor need an edge */
   :is(.wheel, .knob__gear) img {
     filter: brightness(0.93) drop-shadow(0 0 0.7px rgb(50 40 70 / 0.75));
