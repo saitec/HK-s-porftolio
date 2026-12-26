@@ -71,6 +71,7 @@ function Rod({ values, t, under, ...rest }) {
   return (
     <>
       <path d={path} className="ten__line" {...rest} />
+      <path d={path} className="ten__body" data-soft="" {...rest} />
       <path d={path} className="ten__body" {...rest} />
       <path d={path} className="ten__shine" />
       {/* Where two rods meet, one screw holds both */}

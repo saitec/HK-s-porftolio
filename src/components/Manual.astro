@@ -21,6 +21,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <!-- It drives to the other end of its road when it's pressed, or goes where it's dragged -->
       <div class="figure road" data-road>
         <button type="button" class="auto" data-auto aria-label="Drive the auto rickshaw">
+          <span class="auto__shade"><Sprite name="auto-shade" w={290} h={186} lazy /></span>
           <span class="auto__side">
           <span class="auto__glow"></span>
           <span class="auto__body" data-auto-body><Sprite name="auto" w={290} h={186} lazy />
@@ -118,7 +119,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <!-- The hand lights the part of the eight years it points at, in the list under it -->
       <div class="figure dial" data-dial role="slider" tabindex="0" aria-label="Eight years, one mark for each" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
         <Sprite name="dial" w={232} h={232} lazy />
-        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 25.7).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 25.7).toFixed(2)}%`}>{i + 1}</b>)}
+        {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 25.2).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 25.2).toFixed(2)}%`}>{i + 1}</b>)}
         <span class="dial__gear"><i><Sprite name="gear-white" w={72} h={72} margin={6} lazy /></i></span>
         <span class="dial__gear dial__gear--small"><i><Sprite name="gear-steel" w={48} h={48} margin={6} lazy /></i></span>
         <span class="dial__hand"><i><Sprite name="hand" w={20} h={96} margin={24} lazy /></i></span>
@@ -242,6 +243,12 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     clip-path: inset(-30% -30% -30% var(--cut, -60%));
     /* Edge on there's nothing left of it */
     opacity: clamp(0, (1 - var(--seen)) * 1000, 1);
+  }
+
+  .auto__shade {
+    position: absolute;
+    inset: 0;
+    transform: translateX(var(--slide, 0%)) scaleX(var(--wide, 1));
   }
 
   .auto__front {
@@ -453,7 +460,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
 
   /* The year the hand is on */
   .dial b[data-on] {
-    scale: 1.45;
+    scale: 1.3;
   }
 
   .dial__gear {

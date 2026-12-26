@@ -30,8 +30,14 @@ function rickshaw(road: HTMLElement, still: boolean) {
     const near = Math.sqrt(Math.max(0, 1 - x * x));
     put('--near', (near * (x < 0 ? -1 : 1)).toFixed(3));
     // The front begins where the side ends, and takes the side's own nose away as it comes, in px of 290
-    const end = 145 - 69 * Math.min(1, near / 0.35);
+    const end = 145 - 69 * Math.min(1, near / 0.2);
     put('--cut', near < 0.02 ? '-60%' : `${(((145 - end) / 290) * 100).toFixed(2)}%`);
+    // Its shadow is as wide as what you see of it, and always falls to the right: the light doesn't turn round
+    const way = x < 0 ? -1 : 1;
+    const [nose, tail] = [-60 * near - Math.abs(x) * end, 58 * near + Math.abs(x) * 130];
+    const wide = (tail - nose) / 275;
+    put('--wide', (wide * way).toFixed(3));
+    put('--slide', `${((((tail + nose) / 2 + 7.5 * wide) * way + (x < 0 ? 26 * wide : 0)) / 2.9).toFixed(2)}%`);
     put('--off', `${((-x * end + (x < 0 ? -2 : 2) * near) / 1.24).toFixed(2)}%`);
   }, still);
   const hop = new Drive(0, 520, 9, (y) => put('--hop', y.toFixed(2)), still);

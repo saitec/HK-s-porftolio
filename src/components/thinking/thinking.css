@@ -382,6 +382,19 @@
   background: var(--glass);
 }
 
+/* A rod down the middle, which you see through the bar */
+.two__bars dd::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 8px;
+  translate: 0 -50%;
+  border: 0 solid transparent;
+  border-image: url('/toys/road.webp') 47 64 fill / 23.5px 32px / 20px stretch;
+}
+
 /* What sticks out of the slot is cut off */
 .two__bars dd span {
   position: absolute;
@@ -442,6 +455,17 @@
 
 .ten__body[data-steady] {
   stroke: #ecebee;
+}
+
+/* Between the two, so the step is soft */
+.ten__body[data-soft] {
+  stroke: #d44d18;
+  stroke-width: 6.4;
+  translate: -0.35px -0.5px;
+}
+
+.ten__body[data-soft][data-steady] {
+  stroke: #c4c4ca;
 }
 
 /* The light along the top of a round rod */
@@ -578,6 +602,33 @@
   width: 6px;
   height: 20px;
   translate: var(--plate, 31px) -50%;
+}
+
+/* Two gears in the floor of the long one, which the ball turns as it goes over */
+.eight__track em {
+  position: absolute;
+  left: calc((100% - 8px) * 6.4 / 9);
+  top: calc(50% - 13px);
+  width: 40px;
+  height: 26px;
+  filter: drop-shadow(2px 3px 2px rgb(80 20 0 / 0.5));
+}
+
+.eight__track em img {
+  position: absolute;
+  max-width: none;
+  left: -2.2px;
+  top: -2.2px;
+  width: 30.3px;
+  rotate: var(--go, 0deg);
+}
+
+/* 20 teeth turn 13 */
+.eight__track em img + img {
+  left: 18.8px;
+  top: 2.2px;
+  width: 21.7px;
+  rotate: calc(var(--go, 0deg) * -1.538 + 13.8deg);
 }
 
 /* And the same at the far end, to land on */

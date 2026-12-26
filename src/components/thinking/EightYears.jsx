@@ -35,8 +35,10 @@ function useTrack(answer) {
       const seat = SEAT + REST + push.spring.x;
       const at = Math.max(seat, seat + (end - seat) * roll.spring.x);
       // The spring at the far end gives when it lands
-      const hit = Math.max(0, Math.min(11, (at - end) * 0.35));
+      const hit = Math.max(0, Math.min(12, (at - end) * 0.7));
       ball.style.setProperty('--x', `${(Math.min(at, end + hit) - 3.4).toFixed(2)}px`);
+      // It rolls over a pair of gears on the way, and turns them
+      track.current.style.setProperty('--go', `${((at - seat) * 5).toFixed(1)}deg`);
       soften(REST - 4 - hit);
       track.current.style.setProperty('--hit', `${hit.toFixed(2)}px`);
       draw(REST - 4 + push.spring.x);
@@ -125,6 +127,10 @@ export default function EightYears() {
             <img className="sprite" src="/toys/sleeve.webp" alt="" style={{ '--m': 0.4286, '--mh': 0.1364 }} />
           </span>
         ))}
+        <em>
+          <img src="/toys/gear-white.webp" alt="" />
+          <img src="/toys/gear-steel.webp" alt="" />
+        </em>
         <b>
           <img className="sprite" src="/toys/ball.webp" alt="" style={{ '--m': 0.4286 }} />
         </b>
