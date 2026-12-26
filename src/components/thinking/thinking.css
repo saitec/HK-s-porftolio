@@ -125,7 +125,8 @@
   align-items: end;
   width: min(100%, 300px);
   min-height: 156px;
-  padding: 16px;
+  padding: 22px 24px;
+  text-wrap: balance;
   border: 0 solid transparent;
   border-image: var(--pic) 112 fill / 56px / 34px stretch;
   color: var(--ink);

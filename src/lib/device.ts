@@ -48,6 +48,8 @@ export function start() {
     const { t, up } = now;
     stage.style.setProperty('--t', t.toFixed(4));
     stage.style.setProperty('--up', up.toFixed(4));
+    // Where the sun was when the page opened: the clouds start clear of it (Sky.astro)
+    if (!stage.style.getPropertyValue('--dawn')) stage.style.setProperty('--dawn', t.toFixed(4));
   };
   const lights = (dark: boolean) => (stage.dataset.sky = dark ? 'night' : 'day');
   onTheme(lights);
