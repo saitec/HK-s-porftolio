@@ -162,7 +162,7 @@ h3 {
 .key {
   --pic: url('/toys/pill-clear.webp');
   border: 0 solid transparent;
-  border-image: var(--pic) 112 fill / 56px / 34px stretch;
+  border-image: var(--pic) 136 112 112 136 fill / 56px 46px 46px 56px / 28px stretch;
   display: inline-flex;
   align-items: center;
   justify-content: center;

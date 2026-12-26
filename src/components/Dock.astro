@@ -16,7 +16,7 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
       </a>
     ))
   }
-  <a href="/thinking/" aria-label="Toys" style={colour(CHAPTERS.length)}><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 .8v10.4L11 6Z" fill="currentColor"></path></svg><span aria-hidden="true">Toys</span></a>
+  <a href="/thinking/" aria-label="Toys" style="--pic:url(/toys/pill-clear.webp)"><em aria-hidden="true"><img class="sprite" src="/toys/m-play.webp" alt="" style="--m:0.077;--mh:0.13" /></em><span aria-hidden="true">Toys</span></a>
 </nav>
 
 <style>
@@ -38,7 +38,7 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     z-index: -1;
     inset: 0;
     border: 0 solid transparent;
-    border-image: url('/toys/bar.webp') 136 fill / 68px / 44px stretch;
+    border-image: url('/toys/bar.webp') 164 136 136 164 fill / 82px 68px 68px 82px / 44px stretch;
   }
 
   /* What's behind the plastic is out of focus */
@@ -80,7 +80,7 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
     width: clamp(33px, round(down, 9.2vw, 1px), 46px);
     height: 38px;
     border: 0 solid transparent;
-    border-image: var(--pic) 112 fill / 28px / 17px stretch;
+    border-image: var(--pic) 136 112 112 136 fill / 34px 28px 28px 34px / 17px stretch;
     color: #fff;
     font-size: 14px;
     font-weight: 500;
@@ -128,6 +128,19 @@ const colour = (i: number) => `--pic:url(/toys/pill-${toys.colours[i]}.webp)`;
 
   [aria-current] i {
     scale: 1;
+  }
+
+  /* The same red button as in the device's last key */
+  em {
+    position: relative;
+    width: 68%;
+    aspect-ratio: 78 / 46;
+    filter: drop-shadow(1px 2px 1.5px rgb(60 0 0 / 0.4));
+    transition: scale 260ms var(--spring);
+  }
+
+  a:active em {
+    scale: 0.88;
   }
 
   a > span {

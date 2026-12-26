@@ -50,6 +50,20 @@ function remark(values, t) {
   return `Day ${day + 1}. Consistent did 10%. Again.`;
 }
 
+/** Two gears that mesh. The big one goes round twice in ten days */
+function Gears({ done, name, children }) {
+  const turn = done * 720;
+  return (
+    <span>
+      <span className="ten__gears" data-gears={name} style={{ '--turn': turn.toFixed(0) }}>
+        <img src={`/toys/gear-${name === 'intense' ? 'orange' : 'white'}.webp`} alt="" style={{ rotate: `${turn.toFixed(1)}deg` }} />
+        <img src="/toys/gear-steel.webp" alt="" style={{ rotate: `${(turn * -1.538 + 13.8).toFixed(1)}deg` }} />
+      </span>
+      {children}
+    </span>
+  );
+}
+
 export default function TenDays() {
   const [values, setValues] = useState(first);
   const [t, setT] = useState(10);
@@ -88,10 +102,10 @@ export default function TenDays() {
         <image href="/toys/dot-clear.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
         <image href="/toys/dot.webp" x={X(t) - BEAD / 2} y={Y(valueAt(values, t)) - BEAD / 2} width={BEAD} height={BEAD} />
       </svg>
-      <p className="ten__key" aria-hidden="true">
-        <span data-steady="">consistent</span>
-        <span>intense</span>
-      </p>
+      <div className="ten__key" aria-hidden="true">
+        <Gears name="consistent" done={valueAt(STEADY, t)}>consistent</Gears>
+        <Gears name="intense" done={valueAt(values, t)}>intense</Gears>
+      </div>
       <p className="toy__say">{remark(values, t)}</p>
       <button type="button" className="key" onClick={run}>
         {running ? 'Start over' : 'Run another ten days'}

@@ -263,10 +263,11 @@ const jobs = [
       const [user, buyer] = [page.locator('[data-puck]').nth(0), page.locator('[data-puck]').nth(1)];
       const [a, b] = [await user.boundingBox(), await buyer.boundingBox()];
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-      const coil = await read('[data-spring]', '--sl');
+      const coil = () => page.$eval('[data-spring]', (el) => el.clientWidth);
+      const loose = await coil();
       await page.mouse.down();
       await page.mouse.move(b.x, a.y + a.height / 2, { steps: 8 });
-      need(await comes(async () => (await read('[data-spring]', '--sl')) < coil * 0.7), 'The spring next to the user does not squash');
+      need(await comes(async () => (await coil()) < loose * 0.7), 'The spring next to the user does not squash');
       need(await comes(async () => (await buyer.boundingBox()).x > b.x + 5), 'The buyer does not back away from the user');
       await page.mouse.up();
       await see('[data-dial]');
@@ -281,7 +282,7 @@ const jobs = [
       await page.keyboard.press('End');
       need((await page.inputValue('[data-ruler]')) === '100', 'The fader on the ruler does not slide');
       need(await comes(async () => (await read('[data-ruler-fader]', '--at')) > 0.98), 'The plastic fader does not follow the real one');
-      need((await read('[data-ruler-spring]', '--long')) > (await page.$eval('[data-ruler]', (el) => el.clientWidth)) / 90, 'The spring on the ruler does not stretch');
+      need(await page.$eval('[data-ruler-spring]', (el) => el.clientWidth > document.querySelector('[data-ruler]').clientWidth * 0.75), 'The spring on the ruler does not stretch');
     })
   ),
   // Every key opens its chapter, by mouse and by number
@@ -347,10 +348,15 @@ const jobs = [
       await page.fill('.eight__ask input', 'chess');
       await page.click('text=Yes, all eight');
       need((await page.textContent('.eight .toy__say')).includes('basics of chess'), 'Eight years: a yes gets no answer');
+      const ball = () => page.$eval('.eight__track', (el) => parseFloat(el.querySelector('b').style.getPropertyValue('--x')) / el.clientWidth);
+      need(await comes(async () => (await ball()) > 0.9), 'Eight years: the ball does not roll to the end on a yes');
+      await page.click('text=Oh. No');
+      need(await comes(async () => (await ball()) < 0.25), 'Eight years: the ball does not come home on a no');
       await page.click('text=Run another ten days');
       // The old answer goes when a run starts, so this is the new one
       await page.waitForTimeout(400);
       need(await comes(async () => (await page.textContent('.ten .toy__say')).includes('Same deadline')), 'Ten days: the run never ends');
+      need((await page.$$eval('.ten__gears', (all) => all.map((el) => el.style.getPropertyValue('--turn')).join())) === '720,720', 'Ten days: the gears do not end where the lines do');
     }),
   // The same toys for people who asked for less motion
   () =>
@@ -376,6 +382,25 @@ const jobs = [
       await page.locator('[data-flip]').scrollIntoViewIfNeeded();
       await page.locator('[data-flip] label').first().click();
       need(await comes(() => page.$eval('[data-flip]', (el) => parseFloat(el.style.getPropertyValue('--flip')) < 0.02)), 'The job switch does not slide');
+      const wide = () => page.$$eval('[data-flip-spring]', (all) => all.map((el) => el.clientWidth));
+      const [short, long] = await wide();
+      need(long > short * 4, 'The springs of the job switch do not follow the key');
+    }),
+  // Dragged with a mouse, on a screen with one and a half dots to a pixel (Windows at 150%)
+  () =>
+    visit('', { deviceScaleFactor: 1.5 }, async (page) => {
+      const flip = page.locator('[data-flip]');
+      await flip.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
+      await page.waitForTimeout(600);
+      const box = await flip.boundingBox();
+      const on = await page.$eval('[data-flip]', (el) => [...el.querySelectorAll('input')].findIndex((input) => input.checked));
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * (on ? 0.75 : 0.25), y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * (on ? 0.3 : 0.7), y, { steps: 6 });
+      await page.mouse.up();
+      need(await comes(() => page.$eval('[data-flip]', (el, on) => el.querySelectorAll('input')[1 - on].checked && Math.abs(parseFloat(el.style.getPropertyValue('--flip')) - (1 - on)) < 0.02, on)), 'The job switch cannot be dragged');
+      need(await comes(() => page.$eval('[data-flip-key]', (el) => el.style.borderImage.includes('blob:'))), 'On a 1.5x screen the keys are still in nine pieces, with hairlines between them');
     }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));

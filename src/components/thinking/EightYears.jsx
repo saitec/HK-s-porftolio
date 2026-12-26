@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { coil } from '@/lib/coil';
+import { Drive } from '@/lib/cursors/drive';
+import { calm } from '@/lib/drag';
+import { takesTurns } from '@/lib/mech';
 
 /**
  * Walter Gilbert's rule, as Shreyas heard it: only pick something if you'd give it eight years.
@@ -13,12 +17,57 @@ const STAGES = [
 ];
 const IDEAS = ['product management', 'the violin', 'pottery', 'a startup', 'sourdough', 'Rust'];
 
+/** How long the spring is with the ball sitting on it, and where that puts the ball */
+const REST = 24;
+const SEAT = 11;
+
+/** Eight years to roll along. A yes lets the ball go; a no sends it home */
+function useTrack(answer) {
+  const track = useRef(null);
+  const works = useRef(null);
+  useEffect(() => {
+    const still = calm();
+    const ball = track.current.querySelector('b');
+    const draw = coil(track.current.querySelector('canvas'), 6);
+    const place = () => {
+      const end = track.current.clientWidth - 32;
+      // It sits on the spring, or it's on its way
+      const seat = SEAT + REST + push.spring.x;
+      ball.style.setProperty('--x', `${Math.max(seat, seat + (end - seat) * roll.spring.x).toFixed(2)}px`);
+      draw(REST + push.spring.x);
+    };
+    let ready = false;
+    const show = () => ready && place();
+    const push = new Drive(0, 300, 9, show, still);
+    const roll = new Drive(0, 9, 4.6, show, still);
+    ready = true;
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(track.current);
+    takesTurns(track.current, 2.6, () => push.to(-10), () => push.to(0, 60));
+    works.current = { push, roll };
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    const { push, roll } = works.current;
+    if (answer === 'yes') {
+      push.to(0, 160);
+      roll.to(1, 1.2);
+    } else {
+      roll.to(0);
+      if (answer === 'no') push.to(0, -190);
+    }
+  }, [answer]);
+  return track;
+}
+
 export default function EightYears() {
   const [thing, setThing] = useState('');
   const [answer, setAnswer] = useState(null);
   const [year, setYear] = useState(2026);
   const [idea, setIdea] = useState(0);
   const box = useRef(null);
+  const track = useTrack(answer);
   useEffect(() => {
     setYear(new Date().getFullYear());
     // Someone may have typed before the page's script was ready
@@ -47,9 +96,18 @@ export default function EightYears() {
           }}
         />
       </label>
+      <div ref={track} className="eight__track" aria-hidden="true" data-track>
+        {STAGES.map((stage) => (
+          <i key={stage.from} style={{ '--pic': `url(/toys/pill-${stage.color}.webp)` }} />
+        ))}
+        <canvas />
+        <b>
+          <img className="sprite" src="/toys/ball.webp" alt="" style={{ '--m': 0.4286 }} />
+        </b>
+      </div>
       <ol className="eight__years">
         {STAGES.map((stage) => (
-          <li key={stage.from} style={{ '--span': stage.to - stage.from, '--pic': `url(/toys/pill-${stage.color}.webp)` }}>
+          <li key={stage.from}>
             <b>
               {year + stage.from} to {year + stage.to}
             </b>

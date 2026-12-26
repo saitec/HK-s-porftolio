@@ -3,6 +3,7 @@
  * push each other away, and the dial says which part of the eight years it points at.
  */
 import { Drive } from './cursors/drive';
+import { coil } from './coil';
 import { calm, drag } from './drag';
 import { takesTurns } from './mech';
 
@@ -78,7 +79,7 @@ function versus(pair: HTMLElement, still: boolean) {
   const sign = pair.querySelector<HTMLElement>('[data-sign]')!;
   const jolt = new Drive(0, 300, 8, (x) => sign.style.setProperty('--jolt', x.toFixed(3)), still);
   // The springs go from the edge of a puck to the sign, wherever the puck is
-  const coils = [...pair.querySelectorAll<HTMLElement>('[data-spring]')];
+  const coils = [...pair.querySelectorAll<HTMLCanvasElement>('[data-spring]')].map((canvas) => ({ canvas, draw: coil(canvas, 11) }));
   const stretch = () => {
     const [wide, middle] = [pair.clientWidth, pair.clientHeight / 2];
     if (!wide) return;
@@ -90,12 +91,12 @@ function versus(pair: HTMLElement, still: boolean) {
       const far = Math.hypot(dx, dy) || 1;
       const edge = 0.143 * wide;
       // Pushed past the end it's as short as it gets
-      const long = Math.max(7, far - edge);
-      const { style } = coils[i];
+      const long = Math.max(7, far - edge + 5);
+      coils[i].draw(long);
+      const { style } = coils[i].canvas;
       style.setProperty('--sx', `${(to[0] - (dx / far) * long).toFixed(2)}px`);
       style.setProperty('--sy', `${(to[1] - (dy / far) * long).toFixed(2)}px`);
       style.setProperty('--sr', `${Math.atan2(dy, dx).toFixed(4)}rad`);
-      style.setProperty('--sl', (long / 72).toFixed(4));
     });
   };
   const pucks: { puck: HTMLElement; x: Drive; y: Drive }[] = [];
@@ -210,7 +211,8 @@ function dial(face: HTMLElement, still: boolean) {
 function ruler(input: HTMLInputElement, still: boolean) {
   const body = input.parentElement!;
   const fader = body.querySelector<HTMLElement>('[data-ruler-fader]')!;
-  const coil = body.querySelector<HTMLElement>('[data-ruler-spring]')!;
+  const spring = body.querySelector<HTMLCanvasElement>('[data-ruler-spring]')!;
+  const draw = coil(spring, 12);
   let before = Number(input.value) / 100;
   const tip = new Drive(0, 260, 9, (r) => fader.style.setProperty('--tip', r.toFixed(2)), still);
   const at = new Drive(before, 420, 19, (x) => {
@@ -219,7 +221,7 @@ function ruler(input: HTMLInputElement, still: boolean) {
     if (Math.abs(x - before) > 0.0005) tip.to(0, (x - before) * 1500);
     before = x;
     const middle = input.offsetLeft + 14 + x * (input.clientWidth - 28);
-    coil.style.setProperty('--long', (Math.max(5, middle - 12 - coil.offsetLeft) / 72).toFixed(4));
+    draw(middle - 11 - spring.offsetLeft);
   }, still);
   let notch = Math.round(before * 6);
   input.addEventListener('input', () => {
@@ -236,6 +238,9 @@ function ruler(input: HTMLInputElement, still: boolean) {
 function flip(switcher: HTMLElement, still: boolean) {
   const jobs = [...switcher.querySelectorAll<HTMLInputElement>('input')];
   const now = () => (jobs[1].checked ? 1 : 0);
+  const key = switcher.querySelector<HTMLElement>('[data-flip-key]')!;
+  const springs = [...switcher.querySelectorAll<HTMLCanvasElement>('[data-flip-spring]')].map((canvas) => coil(canvas, 15));
+  const room = () => switcher.clientWidth / 2 - 6;
   const squash = new Drive(0, 420, 13, (x) => switcher.style.setProperty('--squash', x.toFixed(3)), still);
   const slide: Drive = new Drive(now(), 260, 17, (x) => {
     // There's a wall at each end. It starts at one, so by the first bump there is a slide
@@ -245,12 +250,43 @@ function flip(switcher: HTMLElement, still: boolean) {
       squash.to(0, Math.min(14, Math.abs(spring.v) * 1.6));
       spring.v *= -0.35;
     }
-    switcher.style.setProperty('--flip', Math.min(1, Math.max(0, x)).toFixed(4));
+    const at = Math.min(1, Math.max(0, x));
+    switcher.style.setProperty('--flip', at.toFixed(4));
+    // From the wall to a little way under the key
+    springs.forEach((draw, i) => draw((i ? 1 - at : at) * room() + 3));
   }, still);
   switcher.addEventListener('change', () => {
     slide.to(now());
     beep(now() ? 7 : 0);
   });
+  new ResizeObserver(() => slide.show(slide.spring.x)).observe(switcher);
+  // Drag it, or press the side you want
+  const choose = (job: number) => {
+    if (job === now()) return;
+    jobs[job].checked = true;
+    beep(job ? 7 : 0);
+  };
+  let from = 0;
+  let x = 0;
+  drag(switcher, {
+    start(event) {
+      from = slide.spring.x;
+      x = event.clientX - switcher.getBoundingClientRect().left;
+      key.classList.add('held');
+    },
+    move(dx) {
+      const to = Math.min(1, Math.max(0, from + dx / room()));
+      slide.to(to);
+      choose(to > 0.5 ? 1 : 0);
+    },
+    end(tapped) {
+      key.classList.remove('held');
+      if (tapped) choose(x > switcher.clientWidth / 2 ? 1 : 0);
+      slide.to(now());
+    },
+  });
+  // Tugs at its spring now and then, so you know it moves
+  takesTurns(switcher, 4.3, () => slide.to(now() ? 0.93 : 0.07), () => slide.to(now()));
 }
 
 export function startFigures() {

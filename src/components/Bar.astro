@@ -89,6 +89,8 @@ const at = (path: string) => (Astro.url.pathname.replace(/\/$/, '').endsWith(pat
 </style>
 
 <script>
+  import { startSeams } from '@/lib/seams';
   import { startTheme } from '@/lib/theme';
   startTheme();
+  startSeams();
 </script>

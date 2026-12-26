@@ -1,0 +1,94 @@
+/**
+ * Keys, cases and frames are one baked picture, cut in nine and stretched (border-image). On a screen
+ * where a CSS pixel isn't a whole number of real ones (1.25x, 1.5x, a zoomed page) the browser leaves
+ * a hairline between the pieces. There, and only there, the nine are put together here and handed
+ * back as one picture. Without this the page is the same, with hairlines.
+ */
+const uneven = () => devicePixelRatio % 1 !== 0;
+const pictures = new Map<string, Promise<HTMLImageElement>>();
+const picture = (url: string) => {
+  if (!pictures.has(url)) {
+    const image = new Image();
+    image.src = url;
+    pictures.set(url, image.decode().then(() => image));
+  }
+  return pictures.get(url)!;
+};
+/** "1 2 3 4" the CSS way: top, right, bottom, left */
+const four = (text: string) => {
+  const [t, r = t, b = t, l = r] = text.match(/[\d.]+/g)!.map(Number);
+  return [t, r, b, l];
+};
+const mine = new WeakMap<HTMLElement, { url?: string; size?: string }>();
+
+async function join(thing: HTMLElement) {
+  const own = mine.get(thing)!;
+  const [wide, high] = [thing.offsetWidth, thing.offsetHeight];
+  if (!wide || !high) return;
+  const before = thing.style.borderImage;
+  thing.style.borderImage = '';
+  const style = getComputedStyle(thing);
+  const source = style.borderImageSource.match(/url\("(.+)"\)/)?.[1];
+  const [slice, width, outset] = [four(style.borderImageSlice), four(style.borderImageWidth), four(style.borderImageOutset)];
+  thing.style.borderImage = before;
+  const size = `${source} ${wide} ${high} ${devicePixelRatio}`;
+  if (!source || own.size === size) return;
+  own.size = size;
+  const image = await picture(source);
+  const real = (x: number) => Math.round(x * devicePixelRatio);
+  const [W, H] = [real(wide + outset[1] + outset[3]), real(high + outset[0] + outset[2])];
+  const fit = Math.min(1, W / real(width[1] + width[3]), H / real(width[0] + width[2]));
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const pen = canvas.getContext('2d')!;
+  const [iw, ih] = [image.naturalWidth, image.naturalHeight];
+  const from = { x: [0, slice[3], iw - slice[1], iw], y: [0, slice[0], ih - slice[2], ih] };
+  const edge = (x: number) => Math.round(real(x) * fit);
+  const to = { x: [0, edge(width[3]), W - edge(width[1]), W], y: [0, edge(width[0]), H - edge(width[2]), H] };
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      const [sw, sh, w, h] = [from.x[i + 1] - from.x[i], from.y[j + 1] - from.y[j], to.x[i + 1] - to.x[i], to.y[j + 1] - to.y[j]];
+      if (w > 0 && h > 0) pen.drawImage(image, from.x[i], from.y[j], sw, sh, to.x[i], to.y[j], w, h);
+    }
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok));
+  if (!blob || own.size !== size) return;
+  const url = URL.createObjectURL(blob);
+  // Ready before it's shown, or it would blink
+  await Object.assign(new Image(), { src: url }).decode();
+  thing.style.borderImage = `url("${url}") 0 fill / 0 / ${outset.map((x) => `${x}px`).join(' ')} stretch`;
+  if (own.url) setTimeout(URL.revokeObjectURL, 500, own.url);
+  own.url = url;
+}
+
+let started = false;
+function start() {
+  if (started || !uneven()) return;
+  started = true;
+  const late = new Map<Element, number>();
+  const sizes = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const thing = target as HTMLElement;
+      const own = mine.get(thing)!;
+      clearTimeout(late.get(thing));
+      // While it changes size it's nine pieces again: one picture would stretch, corners and all
+      if (own.url) {
+        thing.style.borderImage = '';
+        own.size = undefined;
+      }
+      late.set(thing, window.setTimeout(() => join(thing).catch(() => {}), own.url ? 140 : 0));
+    }
+  });
+  const look = (root: ParentNode) => {
+    for (const thing of root.querySelectorAll<HTMLElement>('body *')) {
+      if (mine.has(thing) || getComputedStyle(thing).borderImageSource === 'none') continue;
+      mine.set(thing, {});
+      sizes.observe(thing);
+    }
+  };
+  look(document);
+  new MutationObserver(() => look(document)).observe(document.body, { childList: true, subtree: true });
+}
+
+export function startSeams() {
+  start();
+  addEventListener('resize', start);
+}
