@@ -12,6 +12,7 @@ const STEADY = Array.from({ length: 11 }, (_, i) => i / 10);
 const MS = 420;
 /** The bead's picture, with its shadow: the bead is 20 of it */
 const BEAD = 46;
+const SCREW = 25;
 
 function burst(rand = Math.random) {
   // Quiet days and wild ones, scaled so day ten is always done
@@ -64,6 +65,21 @@ function Gears({ done, name, children }) {
   );
 }
 
+/** Steel rods, screwed together at the end of every day */
+function Rod({ values, t, ...rest }) {
+  const path = pathTo(values, t);
+  return (
+    <>
+      <path d={path} className="ten__line" {...rest} />
+      <path d={path} className="ten__body" {...rest} />
+      <path d={path} className="ten__shine" />
+      {values.slice(0, Math.floor(t) + 1).map((value, i) => (
+        <image key={i} href="/toys/screw.webp" x={X(i) - SCREW / 2} y={Y(value) - SCREW / 2} width={SCREW} height={SCREW} />
+      ))}
+    </>
+  );
+}
+
 export default function TenDays() {
   const [values, setValues] = useState(first);
   const [t, setT] = useState(10);
@@ -95,10 +111,8 @@ export default function TenDays() {
         <text x={-Y(1)} y="22" transform="rotate(-90)" className="ten__day" textAnchor="end">
           done
         </text>
-        <path d={pathTo(STEADY, t)} className="ten__line" data-steady="" />
-        <path d={pathTo(STEADY, t)} className="ten__shine" />
-        <path d={pathTo(values, t)} className="ten__line" />
-        <path d={pathTo(values, t)} className="ten__shine" />
+        <Rod values={STEADY} t={t} data-steady="" />
+        <Rod values={values} t={t} />
         <image href="/toys/dot-white.webp" x={X(t) - BEAD / 2} y={Y(valueAt(STEADY, t)) - BEAD / 2} width={BEAD} height={BEAD} />
         <image href="/toys/dot.webp" x={X(t) - BEAD / 2} y={Y(valueAt(values, t)) - BEAD / 2} width={BEAD} height={BEAD} />
       </svg>

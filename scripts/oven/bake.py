@@ -40,8 +40,9 @@ def outline(w, h, build):
 lin = lambda v: np.where(v <= .04045, v / 12.92, ((np.maximum(v, 0) + .055) / 1.055) ** 2.4)
 srgb = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 1e-9) ** (1 / 2.4) - .055)
 
-def bake(name, w, h, build, margin=None, quality=88, shadow=True, fine=1):
-    """w, h: the thing itself, in css px; margin: room round it for its shadow; shadow: not for things that turn"""
+def bake(name, w, h, build, margin=None, quality=88, shadow=True, fine=1, spun=None):
+    """w, h: the thing itself, in css px; margin: room round it for its shadow; shadow: not for things that turn; spun: round
+    things only, from this many px out it's smoothed along the circle, because the light in a round wall comes out in dashes"""
     if only and not any(name.startswith(o) for o in only): return
     t = time.time(); margin = D['margin'] if margin is None else margin
     W, H = w + margin * 2, h + margin * 2
@@ -56,6 +57,12 @@ def bake(name, w, h, build, margin=None, quality=88, shadow=True, fine=1):
     ink = on_white - (1 - a)[..., None] * PAGE            # right on white, and true enough on black
     ink = np.clip(ink, 0, None); a = np.clip(np.maximum(a, ink.max(2)), 0, 1); a[a < .008] = 0
     if not shadow: cover = outline(W, H, build); a = a * cover; ink = ink * cover[..., None]
+    if spun:
+        pic = np.dstack([ink, a]); turned = []
+        for d in np.linspace(-2.4, 2.4, 13):
+            turned.append(np.stack([np.asarray(Image.fromarray(pic[..., c].astype('float32')).rotate(d, Image.BICUBIC)) for c in range(4)], -1))
+        y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; r = np.hypot(x - a.shape[1] / 2 + .5, y - a.shape[0] / 2 + .5) / SCALE
+        m = np.clip((r - spun) / 1.5, 0, 1)[..., None]; pic = pic * (1 - m) + np.clip(np.mean(np.sort(turned, 0)[3:-3], 0), 0, 1) * m; ink, a = pic[..., :3], pic[..., 3]
     # fade the last few pixels, so a shadow never ends in a line
     y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; edge = np.minimum.reduce([x, y, a.shape[1] - 1 - x, a.shape[0] - 1 - y]) / (margin * SCALE * .7)
     k = np.clip(edge, 0, 1); k = k * k * (3 - 2 * k); a = a * k; ink = ink * k[..., None]
@@ -75,12 +82,16 @@ def device(L):
         p = plastic('clear', .5)
         for x0, y0, x1, y1 in L['ribs']: loft('rib', rrect(abs(x1 - x0) + 5, abs(y1 - y0) + 5, 2.4), [(0, 0), (.4, 9), (1.4, 10)], p, (X((x0 + x1) / 2), Y((y0 + y1) / 2)), 4)
         for x, y in L['screws']: screw(X(x), Y(y), L['screw'], 5, m=steel())
-        # speaker: a white plate with a hole for every note
-        x, y, cell = L['speaker']; cols, rows = 50, 23; w, h = cols * cell, rows * cell
-        plate = Polygon(rrect(w + cell * 3, h + cell * 3, cell * 2.2) + [w / 2, h / 2])
-        plate = Polygon(plate.exterior.coords, [[(cell * (c + .5) + cell * .29 * math.cos(q * math.pi / 6), cell * (r_ + .5) + cell * .29 * math.sin(q * math.pi / 6)) for q in range(12)] for r_ in range(rows) for c in range(cols)])
-        cutout(plate, 9, white(), (X(x), Y(y + h)), 5, .5)
-        loft('dark', rrect(w + cell, h + cell, 3), [(0, 0), (0, 1)], black(), (X(x + w / 2), Y(y + h / 2)), 5.2)
+        # speaker: two cones behind a sheet of clear plastic, with a hole in it for every note
+        x, y, cell = L['speaker']; cols, rows = 50, 23; w, h = cols * cell, rows * cell; cx, cy = X(x + w / 2), Y(y + h / 2)
+        for s, r_ in ((-1, h * .45), (1, h * .45)):
+            at = (cx + s * w * .245, cy)
+            loft('basket', disc(r_, 160), [(0, 0), (0, 6)] + arc(0, 6, 2, 8, 'v') + [(r_ * .1, 8)] + arc(r_ * .1, 8, r_ * .13, 5, 'h'), steel(), at, 5)
+            loft('surround', disc(r_ * .86, 160), [(0, 4)] + arc(0, 4, r_ * .09, 9, 'v') + arc(r_ * .09, 9, r_ * .18, 4, 'h'), black(), at, 5)
+            loft('cone', disc(r_ * .69, 160), [(0, 5), (r_ * .42, 1.5)], solid('orange' if s < 0 else 'purple'), at, 5.6)
+            loft('dome', disc(r_ * .3, 96), [(0, 1)] + arc(0, 1, r_ * .28, 9, 'v', 10), steel(), at, 5.6)
+        loft('plate', rrect(w + cell * 3, h + cell * 3, cell * 2.2), [(1, 0), (0, 1), (0, 8)] + arc(0, 8, 3, 12, 'v') + arc(3, 12, 6, 9, 'h'), plastic('clear', .5, bump=False), (cx, cy), 17)
+        cutout(unary_union([Point(cell * (c + .5) - w / 2, cell * (r_ + .5) - h / 2).buffer(cell * .29, 4) for r_ in range(rows) for c in range(cols)]), .8, black(), (cx, cy), 26.4, .1)
         # screen: glass in a black frame
         x, y, w, h = L['screen']
         frame = Polygon(rrect(w + 16, h + 16, 15)).difference(Polygon(rrect(w - 2, h - 2, 8)))
@@ -202,7 +213,7 @@ def cloud(lobes, inside, w, soft=30):
         # a flat foot, soft joins
         s = s.union(box(lobes[0][0], 34, lobes[-2][0], 74)).intersection(box(x0, 34, x1, y1)).buffer(16, 32).buffer(-16, 32).buffer(-soft, 48).buffer(soft, 48)
         x0, y0, x1, y1 = s.bounds; mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        loft('cloud', even(s, 480) - [mx, my], tray(w, 5, 36), plastic('clear', .5)); at = lambda x, y: (x - mx, y - my); inside(at)
+        loft('cloud', even(s, 480) - [mx, my], tray(w, 5, 36), plastic('sky', .5)); at = lambda x, y: (x - mx, y - my); inside(at)
     return build
 def rain(at):
     X, Y = at(172, 126); rod(X - 86, Y, X + 86, Y, 13, 3.4, steel())
@@ -275,8 +286,8 @@ def auto():
     cutout(body.difference(arches).buffer(-2), 4, plastic('clear', .5), (0, 0), 1, 1)
     green = body.intersection(low).difference(arches).buffer(-1.5).buffer(1.5, 8); puff(green, tray(.38, 10, 30), plastic('lime', .4), (0, 0), 4, .25)
     top = body.difference(low).difference(unary_union([door, window])).buffer(-.8); puff(max(getattr(top, 'geoms', [top]), key=lambda g: g.area), tray(.38, 10, 30), plastic('yellow', .36), (0, 0), 4, .25)
-    top_ = lambda x: 35 + 9 * abs((x - 191) / 97) ** 2.4
-    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, top_(x) + 4) for x in xs[::-1]]).buffer(4, 24); loft('roof', even(roof, 600), [(0, 0), (0, 5)] + arc(0, 5, 3.4, 12, 'v', 10), plastic('yellow', .28, bump=False), (0, 0), 35)  # above the walls, or it runs through them
+    top_ = lambda x: 37.5 + 8 * abs((x - 191) / 97) ** 2.4
+    xs = np.linspace(94, 288, 60); roof = at([(x, top_(x)) for x in xs] + [(x, 45.5 + 3 * abs((x - 191) / 97) ** 2.4) for x in xs[::-1]]).buffer(4.4, 24); puff(roof, [(0, 0), (0, 3)] + arc(0, 3, 5.4, 12, 'v', 14), mat('paint', Base_Color=(.95, .55, .012), Roughness=.4, Coat_Weight=.5, Coat_Roughness=.12), (0, 0), 35, .3)  # it rests on the top of the walls
     tube('post', [(*P(118, 66), 12), (*P(108, 110), 12), (*P(105.4, 158), 12)], 2.6, steel())
     # the seat, the handlebar, the spring under the front, the motor in the back
     seat = at([(148, 154), (148, 134), (186, 134), (186, 92), (196, 92), (196, 154)]).buffer(-3).buffer(3, 12); cutout(seat, 16, white(), (0, 0), 5, 2.4)
@@ -289,7 +300,22 @@ def auto():
     for o in bpy.context.scene.objects:
         if o.name.startswith(('screw', 'cup')): o.visible_shadow = False
     for x, y, r in ((78, 188, 20), (256, 188, 22)): ghost(loft('shade', disc(r), [(0, 0), (0, 16)], black(), P(x, y), 4))
-bake('auto', 290, 186, auto)
+def front():
+    """The same auto from the front, for when it turns round"""
+    at = lambda q: Polygon([(x - 62, 122 - y) for x, y in q]); P = lambda x, y: (x - 62, 122 - y)
+    lower = at([(8, 186), (6, 132), (16, 112), (108, 112), (118, 132), (116, 186)]).buffer(5, 16).buffer(-10, 16).buffer(5, 16).difference(Point(*P(62, 192)).buffer(23, 32)).buffer(-2).buffer(2, 12)
+    upper = at([(14, 116), (26, 42), (98, 42), (110, 116)]).buffer(4, 16); glass_ = at([(26, 108), (35, 56), (89, 56), (98, 108)]).buffer(-5).buffer(5, 12)
+    cutout(upper.union(lower).buffer(-2), 4, plastic('clear', .5), (0, 0), 1, 1)
+    puff(lower, tray(.38, 10, 30), plastic('lime', .4), (0, 0), 4, .25); puff(upper.difference(lower.buffer(1)).difference(glass_), tray(.24, 10, 26), plastic('yellow', .36), (0, 0), 4, .25)
+    loft('roof', rrect(118, 13, 6), [(0, 0), (0, 3)] + arc(0, 3, 5.4, 12, 'v', 14), mat('paint', Base_Color=(.95, .55, .012), Roughness=.4, Coat_Weight=.5, Coat_Roughness=.12), P(62, 40), 35)
+    rod(*P(32, 118), *P(92, 118), 26, 2.4, steel())
+    for s in (-1, 1): rod(*P(62 + s * 24, 118), *P(62 + s * 34, 118), 26, 3.8, black()); screw(*P(62 + s * 44, 166), 5.6, 27)
+    loft('lamp', disc(15), [(0, 0), (0, 8)] + arc(0, 8, 2.4, 11, 'v', 3), steel(), P(62, 142), 30); loft('bulb', disc(11.5), [(0, 0), (0, 3)] + arc(0, 3, 8, 9, 'v'), solid('orange'), P(62, 142), 40)
+    tyre = mat('rubber', Base_Color=(.018, .018, .02), Roughness=.5)
+    for x, y, h in ((62, 190, 44), (14, 194, 34), (110, 194, 34)): loft('tyre', rrect(14, h, 6), [(0, 0), (0, 5)] + arc(0, 5, 5, 11, 'v'), tyre, P(x, y), 12 if x == 62 else 0)
+    for o in bpy.context.scene.objects:
+        if o.name.startswith(('screw', 'cup')): o.visible_shadow = False
+bake('auto', 290, 186, auto); bake('front', 124, 186, front)
 def wheel():
     loft('tyre', disc(24, 120), [(1, 0), (0, 2), (0, 12)] + arc(0, 12, 4, 17, 'v') + arc(4, 17, 9, 12, 'h'), mat('rubber', Base_Color=(.018, .018, .02), Roughness=.5))
     q = Point(0, 0).buffer(15.4, 48)
@@ -314,9 +340,9 @@ def dial():
         a = math.pi * 2 * i / 48; big = i % 6 == 0; r0, r1 = (68, 82) if big else (76, 82)
         rod(r0 * math.sin(a), r0 * math.cos(a), r1 * math.sin(a), r1 * math.cos(a), 7, 1.9 if big else .9, white() if big else steel())
     ghost(loft('shade', disc(20), [(0, 0), (0, 5)], white(), (0, 0), 5))
-bake('dial', 232, 232, dial, fine=2)
+bake('dial', 232, 232, dial, fine=2, spun=85)
 bake('screw', 14, 14, lambda: screw(0, 0, 6, 0, 24), 6)
-bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-4.6, -20), (4.6, -20), (1.7, 30), (-1.7, 30)]).buffer(2, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24)
+bake('hand', 20, 96, lambda: (loft('hand', even(Polygon([(-4.6, -20), (4.6, -20), (1.7, 30), (-1.7, 30)]).buffer(2, 12), 240), [(0, 0), (0, 5)] + arc(0, 5, 2, 8, 'v'), white(), (0, 0), 20), loft('hub', disc(9), [(0, 0), (0, 5)] + arc(0, 5, 2, 7, 'v', 3), steel(), (0, -14), 27), screw(0, -14, 5, 34.4)), 24, shadow=False)
 def ruler():
     loft('ruler', rrect(380, 58, 20), tray(.46, 4, 26), plastic('purple', .36)); p = white()
     for i in range(37): rod(-162 + i * 9, -9, -162 + i * 9, 1 if i % 6 == 0 else -4, 6, 1.3 if i % 6 == 0 else .7, p if i % 6 == 0 else steel())

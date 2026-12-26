@@ -98,7 +98,7 @@ const LIGHT = ['orange', 'lime', 'yellow'];
     container-type: inline-size;
     width: 100%;
     max-width: 1120px;
-    aspect-ratio: 1120 / 436;
+    aspect-ratio: 1120 / 418;
     margin: 0 auto;
     transform: perspective(1600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     user-select: none;
@@ -138,7 +138,7 @@ const LIGHT = ['orange', 'lime', 'yellow'];
 
   /* The holes are in the picture. These say how many, and are there to point at */
   .speaker path {
-    fill: transparent;
+    fill: light-dark(transparent, rgb(255 255 255 / 0.16));
   }
 
   .speaker circle {

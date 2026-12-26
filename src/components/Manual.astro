@@ -21,6 +21,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <!-- It drives to the other end of its road when it's pressed, or goes where it's dragged -->
       <div class="figure road" data-road>
         <button type="button" class="auto" data-auto aria-label="Drive the auto rickshaw">
+          <span class="auto__side">
           <span class="auto__glow"></span>
           <span class="auto__body" data-auto-body><Sprite name="auto" w={290} h={186} lazy />
             <span class="auto__spring"><Sprite name="coil" w={14} h={30} margin={16} lazy /></span>
@@ -29,6 +30,8 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
           </span>
           <span class="auto__wheel" style="left:14.83%"><Sprite name="wheel" w={48} h={48} margin={6} lazy /></span>
           <span class="auto__wheel" style="left:76.2%"><Sprite name="wheel" w={48} h={48} margin={6} lazy /></span>
+          </span>
+          <span class="auto__front"><Sprite name="front" w={124} h={186} lazy /></span>
         </button>
       </div>
       <ol class="rows" aria-label="Soroco, 2016 on">
@@ -118,7 +121,8 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
         {Array.from({ length: 8 }, (_, i) => <b style={`left:${(50 + Math.sin(((i + 1) * Math.PI) / 4) * 24.8).toFixed(2)}%;top:${(50 - Math.cos(((i + 1) * Math.PI) / 4) * 24.8).toFixed(2)}%`}>{i + 1}</b>)}
         <span class="dial__gear"><i><Sprite name="gear-white" w={72} h={72} margin={6} lazy /></i></span>
         <span class="dial__gear dial__gear--small"><i><Sprite name="gear-steel" w={48} h={48} margin={6} lazy /></i></span>
-        <span class="dial__hand"><Sprite name="hand" w={20} h={96} margin={24} lazy /></span>
+        <span class="dial__hand"><i><Sprite name="hand" w={20} h={96} margin={24} lazy /></i></span>
+        <span class="dial__screw"><Sprite name="screw" w={14} h={14} margin={6} lazy /></span>
       </div>
       <ol class="rows rows--years" aria-label="One new career" data-years>
         <li><span>2 yrs</span>learn the basics</li>
@@ -222,10 +226,33 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     left: 0;
     width: calc(290px * var(--k));
     aspect-ratio: 290 / 186;
-    transform: translateX(var(--at, 0px)) scaleX(var(--face, 1));
+    transform: translateX(var(--at, 0px));
     cursor: grab;
     touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* It turns round like a box: the side gets narrower, and next to it the front gets wider. --near: how much
+     of the front you see, less than 0 when that's on the right */
+  .auto__side {
+    position: absolute;
+    inset: 0;
+    --seen: max(var(--near, 0), -1 * var(--near, 0));
+    transform: translateX(calc(var(--near, 0) * 20%)) scaleX(var(--face, 1));
+    /* The front has a nose of its own, so this one goes as soon as you see it */
+    clip-path: inset(-30% -30% -30% min(-60% + var(--seen) * 280%, 15.5%));
+  }
+
+  .auto__front {
+    position: absolute;
+    top: 0;
+    --seen: max(var(--near, 0), -1 * var(--near, 0));
+    left: 28.6%;
+    width: 42.8%;
+    aspect-ratio: 124 / 186;
+    transform: translateX(calc(var(--face, 1) * -70%)) scaleX(var(--seen));
+    opacity: clamp(0, var(--seen) * 5 - 0.6, 1);
+    pointer-events: none;
   }
 
   .auto:active {
@@ -456,7 +483,21 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
   }
 
   .dial__hand {
-    filter: drop-shadow(1px 1px 1px rgb(60 0 20 / 0.3));
+    position: absolute;
+    inset: 0;
+    /* Out here, where nothing turns: the light stays where it is */
+    filter: drop-shadow(3px 5px 3px rgb(60 0 20 / 0.45));
+  }
+
+  .dial__screw {
+    position: absolute;
+    left: 47.2%;
+    top: 47.2%;
+    width: 5.6%;
+    aspect-ratio: 1;
+  }
+
+  .dial__hand i {
     position: absolute;
     left: calc(50% - 4.3%);
     top: calc(50% - 26.7%);
@@ -671,6 +712,18 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     color: var(--ink);
     clip-path: inset(0 calc(100cqw - var(--key) - var(--wide)) 0 var(--key));
     pointer-events: none;
+  }
+
+  /* The rod the springs sit on. You can see it through the key */
+  .flip::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 19px;
+    height: 8px;
+    border: 0 solid transparent;
+    border-image: url('/toys/road.webp') 47 64 fill / 23.5px 32px / 20px stretch;
   }
 
   .flip label:first-of-type > :not(input) {

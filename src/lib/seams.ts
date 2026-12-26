@@ -72,7 +72,13 @@ async function make(source: string, W: number, H: number, slice: number[], width
       const [sw, sh, w, h] = [from.x[i + 1] - from.x[i], from.y[j + 1] - from.y[j], to.x[i + 1] - to.x[i], to.y[j + 1] - to.y[j]];
       if (w > 0 && h > 0) pen.drawImage(image, from.x[i], from.y[j], sw, sh, to.x[i], to.y[j], w, h);
     }
-  const url = URL.createObjectURL(await canvas.convertToBlob());
+  let url: string;
+  // A small one is quicker to write out here and now than to hand to the browser, which does it when it has time
+  if (W * H < 3e5) {
+    const now = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    now.getContext('2d')!.drawImage(canvas, 0, 0);
+    url = now.toDataURL();
+  } else url = URL.createObjectURL(await canvas.convertToBlob());
   // Ready before it's shown, or it would blink
   await Object.assign(new Image(), { src: url }).decode();
   return url;

@@ -382,20 +382,21 @@
   background: var(--glass);
 }
 
-/* What sticks out of the slot is cut off. Its shadow may fall outside */
+/* What sticks out of the slot is cut off */
 .two__bars dd span {
   position: absolute;
   inset: 4px;
-  clip-path: inset(-9px 0 -13px round 5px);
+  clip-path: inset(0 round 5px);
 }
 
-/* One long bar, pushed in from the left as far as the reading says */
+/* One long bar, pushed in from the left as far as the reading says. It starts outside, so there's
+   more of it to come when the spring goes too far */
 .two__bars dd i {
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 -40%;
   border: 0 solid transparent;
   border-image: url('/toys/pill-lime.webp') 136 112 112 136 fill / 26px 21px 21px 26px / 13px stretch;
-  translate: calc((var(--at) - 1) * 100%) 0;
+  translate: calc((var(--at) - 1) * 100% / 1.4) 0;
   transition: translate 420ms var(--spring);
 }
 
@@ -425,9 +426,22 @@
 
 .ten__line {
   stroke: var(--accent);
-  stroke-width: 6;
+  stroke-width: 8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* A round rod: dark below, its own colour, then the light along the top */
+.ten__body {
+  stroke: color-mix(in oklab, var(--accent), #ffd0a0 30%);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  translate: -0.7px -1px;
+}
+
+.ten__body[data-steady] {
+  stroke: #ecebee;
 }
 
 /* The light along the top of a round rod */
@@ -436,11 +450,11 @@
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  translate: -0.8px -1.3px;
+  translate: -1.2px -2px;
 }
 
 .ten__line[data-steady] {
-  stroke: #c9c9cc;
+  stroke: #98989f;
 }
 
 /* Two pairs of gears. They turn as far as the work has got: one evenly, one in fits */

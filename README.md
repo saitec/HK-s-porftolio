@@ -37,7 +37,7 @@ It talks as Shreyas, using things he has published. New words in his voice need 
 
 ![The device: the orange knob turns the wind up, the grey one turns the day into night, and the whole page goes dark with it](docs/gifs/device.gif)
 
-**The device.** The orange knob is the wind. The grey one is the hour. Turn it past six and the lights go out. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them stays at the bottom while you read. Sound is off until you switch it on.
+**The device.** The orange knob is the wind. The grey one is the hour. Turn it past six and the lights go out. Double-click it to come back to now. Keys 1 to 8 work from your keyboard, and a small copy of them, machines and all, stays at the bottom while you read. Sound is off until you switch it on.
 
 ![The eight keys pressed one by one: a red button squeezes a spring, a collar slides on its rod, a hub turns, a lever swings, a balance wheel rocks, a plus spins, two gears turn](docs/gifs/keys.gif)
 
@@ -59,7 +59,7 @@ It talks as Shreyas, using things he has published. New words in his voice need 
    ======================================
 ```
 
-**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down. The two users have springs between them. The dial has gears behind its hand.
+**The manual.** Seven chapters under the device, a key for each, and things to play with on the way down. The two users have springs between them. The dial has a gear that rolls round, always across from the hand.
 
 | Eight years, by hand | User is not equal to buyer |
 |---|---|
@@ -207,20 +207,19 @@ Then the GIFs and the tour (needs ffmpeg):
 NODE_PATH=$(npm root -g) node scripts/render-tour.mjs http://localhost:4400/
 ```
 
-Look at every one before you push it.
+Look at every one.
 
 ## For people, and for agents
 
 **People** start with [CONTRIBUTING.md](CONTRIBUTING.md). You can fix a word in the browser without installing anything.
 
-**Agents** start with [AGENTS.md](AGENTS.md). Commands, rules, and the parts that bite. `CLAUDE.md` points at the same file.
+**Agents** start with [AGENTS.md](AGENTS.md).
 
 The rule both share: this is a real person's site. If Shreyas didn't say it, it doesn't go in.
 
 ## Keep in mind
 
 - **The site is public, and so is this repository.** Don't put anything private in it, not even in a draft
-- **The cursors belong to somebody else.** See below before you reuse them
 - **The plastic is baked.** The device, clouds, keys and cases are pictures from a 3D model. Changing their shape means running the oven, which takes a couple of hours on a small computer. Changing words, links or colours of the page doesn't
 - **The temperature is real.** The device asks [Open-Meteo](https://open-meteo.com) for the weather in Bengaluru. If it doesn't answer, the site is fine without it
 - **No trackers and no cookies.** The only thing it remembers is light or dark, in the visitor's own browser

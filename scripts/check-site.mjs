@@ -400,7 +400,7 @@ const jobs = [
       await page.mouse.move(box.x + box.width * (on ? 0.3 : 0.7), y, { steps: 6 });
       await page.mouse.up();
       need(await comes(() => page.$eval('[data-flip]', (el, on) => el.querySelectorAll('input')[1 - on].checked && Math.abs(parseFloat(el.style.getPropertyValue('--flip')) - (1 - on)) < 0.02, on)), 'The job switch cannot be dragged');
-      need(await comes(() => page.$eval('[data-flip-key]', (el) => el.style.borderImage.includes('blob:'))), 'On a 1.5x screen the keys are still in nine pieces, with hairlines between them');
+      need(await comes(() => page.$eval('[data-flip-key]', (el) => /(blob|data):/.test(el.style.borderImage))), 'On a 1.5x screen the keys are still in nine pieces, with hairlines between them');
     }),
 ];
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));

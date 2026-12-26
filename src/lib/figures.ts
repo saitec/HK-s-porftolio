@@ -24,7 +24,11 @@ function rickshaw(road: HTMLElement, still: boolean) {
   let place = still ? 0 : 1;
   let before = place * room();
   let looks = 1;
-  const face = new Drive(1, 260, 21, (x) => put('--face', (Math.abs(x) < 0.04 ? 0.04 : x).toFixed(3)), still);
+  // Round it goes: --face is the cosine of the turn, --near the sine
+  const face = new Drive(1, 95, 15, (x) => {
+    put('--face', (Math.abs(x) < 0.01 ? 0.01 : x).toFixed(3));
+    put('--near', (Math.sqrt(Math.max(0, 1 - x * x)) * (x < 0 ? -1 : 1)).toFixed(3));
+  }, still);
   const hop = new Drive(0, 520, 9, (y) => put('--hop', y.toFixed(2)), still);
   const lean = new Drive(0, 180, 9, (r) => put('--lean', r.toFixed(2)), still);
   const lamp = new Drive(0, 90, 16, (x) => put('--lamp', Math.max(0, x).toFixed(3)), still);
