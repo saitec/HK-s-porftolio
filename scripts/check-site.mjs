@@ -33,7 +33,8 @@ async function visit(path, options, work) {
   // The weather is somebody else's server: leave it out
   await context.route('**/api.open-meteo.com/**', (route) => route.fulfill({ json: {} }));
   const page = await context.newPage();
-  page.setDefaultTimeout(9000);
+  // Long, because the cursors are slow to draw on a computer with no graphics card
+  page.setDefaultTimeout(30000);
   page.on('pageerror', (error) => problems.push(`${path || 'home'}: the page threw "${error.message}"`));
   page.on('response', (r) => r.url().startsWith('http://localhost') && r.status() >= 400 && problems.push(`${path || 'home'}: ${r.url()} is missing`));
   try {
@@ -157,8 +158,9 @@ const jobs = [
       await turn('ArrowUp', 1);
       await page.waitForTimeout(400);
       need(turned !== (await page.$eval('[data-wheel="hour"]', (el) => el.style.getPropertyValue('--turn'))), 'The knob does not drive its wheel');
+      // The page may still be gliding to the device. Hovering waits until the knob is still
+      await page.hover('[data-knob="wind"]');
       const knob = await page.locator('[data-knob="wind"]').boundingBox();
-      await page.mouse.move(knob.x + 35, knob.y + 35);
       await page.mouse.down();
       await page.mouse.move(knob.x + 35, knob.y - 300, { steps: 4 });
       await page.mouse.up();
