@@ -40,7 +40,9 @@ A static Astro site with React islands. See `README.md` for where things are.
 - White plastic is baked a little under white on purpose. Any lighter and it melts into the light page.
 - A baked picture has 44px of room round it for its shadow (the device has 60, the buttons 34, the fader 20, turning parts 6). `.sprite` and `border-image` take that off again.
 - Each baked picture has real transparency, worked out from one render on white and one on black. So the same file is right in both looks.
-- Buttons and cases stretch with `border-image`. Give them whole-pixel sizes or thin joins show.
+- Buttons and cases stretch with `border-image`: slices `136 112 112 136`, more at the top and left because the shadow falls the other way. On a 1.25x or 1.5x screen the nine pieces show thin joins, so `src/lib/seams.ts` puts them together there. A new one needs nothing extra.
+- A spring you can pull is drawn, not baked: `coil` in `src/lib/coil.ts` opens its turns and keeps its wire. Never scale a picture of a spring.
+- What turns is baked with `shadow=False` and gets a still shadow under it (`knob-shade`, `wheel-shade`). Otherwise the shadow turns too.
 - The sun is out while the page is light and the moon while it's dark, so at night in Bengaluru a new visitor still sees the sun. The hour knob changes the look when it crosses six. That is not remembered. The sun at the top is.
 - Sound stays off until the visitor switches it on.
 - Toys load when they scroll into view (`client:visible`). A visitor can touch an input before that, so read its value on mount.

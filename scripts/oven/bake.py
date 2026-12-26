@@ -185,8 +185,6 @@ part('m-play', 78, 46, play)
 part('ball', 14, 14, lambda: loft('ball', disc(6.4, 48), [(6.2, -6.4)] + arc(6.2, -6.4, 0, 0, 'h', 8)[::1] + arc(0, 0, 6.2, 6.4, 'v', 10), steel(), (0, 0), 7))
 # What stays still behind three of the machines, for the desks in "Whose problem is it?"
 for i in (0, 1, 4): part(f'm-back-{i}', 80, 44, lambda i=i: mech(i, 1))
-part('spring-long', 200, 16, lambda: (coil(-98, 0, 98, 0, 9, 6, 30, 1.15, steel()),))
-part('spring', 72, 16, lambda: (coil(-33, 0, 33, 0, 9, 6, 13, 1.15, steel()),))
 
 # ---------------------------------------------------------------- the sky. What moves is a picture of its own (Sky.astro puts them together)
 def even(poly, n):

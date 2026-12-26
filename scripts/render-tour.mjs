@@ -197,6 +197,31 @@ const FILMS = [
     await page.mouse.up();
     await roll(26);
   }),
+  () => film('switch', { width: 1440, height: 700, scale: 1.5, clip: { x: 940, y: 200, width: 500, height: 210 }, wide: 640 }, async (page, roll, settle) => {
+    await page.$eval('[data-flip]', (el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - 230, behavior: 'instant' }));
+    await settle(10);
+    const box = await page.locator('[data-flip]').boundingBox();
+    const go = (t) => page.mouse.move(box.x + box.width * t, box.y + 40);
+    await go(0.75);
+    await roll(8);
+    await page.mouse.down();
+    await roll(26, (t) => go(0.75 - 0.5 * t));
+    await page.mouse.up();
+    await roll(16);
+    await page.mouse.down();
+    await roll(10, (t) => go(0.25 + 0.4 * t));
+    await page.mouse.up();
+    await roll(24);
+  }),
+  () => film('ball', { url: 'thinking/', width: 1440, height: 900, clip: { x: 590, y: 90, width: 850, height: 520 }, wide: 640 }, async (page, roll, settle) => {
+    await top(page, '.eight', 110);
+    await settle(25);
+    await roll(8);
+    for (const [answer, wait] of [['Yes, all eight', 46], ['Oh. No', 44]]) {
+      await page.click(`text=${answer}`);
+      await roll(wait);
+    }
+  }),
   () => film('lost', { url: '404.html', width: 900, height: 480, clip: { x: 0, y: 50, width: 900, height: 340 }, wide: 640 }, async (page, roll) => {
     await roll(50, (t) => page.mouse.move(40 + 780 * t, 210 + Math.sin(t * 9) * 110));
     await page.mouse.move(420, 200);

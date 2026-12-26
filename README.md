@@ -65,6 +65,10 @@ It talks as Shreyas, using things he has published. New words in his voice need 
 |---|---|
 | <img src="docs/gifs/eight-years.gif" width="380" alt="Dragging the hand of a pink dial from one to eight. The list under it lights up: learn the basics, do what was expected, something new"> | <img src="docs/gifs/not-equal.gif" width="480" alt="A clear disc marked user is pushed at a blue one marked buyer, which backs away"> |
 
+| Engineer to product, on springs | Eight years of anything |
+|---|---|
+| <img src="docs/gifs/switch.gif" width="430" alt="An orange key is dragged from product to engineer. The spring on one side opens and the other squashes"> | <img src="docs/gifs/ball.gif" width="430" alt="Say yes and a spring shoots a steel ball down eight years. Say no and it rolls home"> |
+
 **[Things I think](src/pages/thinking.astro).** Four of his ideas as toys, then links to all seven essays.
 
 | A toy you can argue with | Even getting lost is fun |
@@ -95,7 +99,7 @@ There are many more in [the tour](docs/tour.md): every page, laptop and phone, l
   '---------'     '-------------'             '------------'      '--------------'
 ```
 
-Nothing is drawn by hand. Each thing is modelled in code and ray traced once. What turns or bounces is a picture of its own, and moves on the same springs as the cursors.
+Each thing is modelled in code and ray traced once. Only the springs you can pull are drawn live, so the wire never gets fatter. What turns or bounces is a picture of its own, and moves on the same springs as the cursors.
 
 ## Run it
 
@@ -139,6 +143,7 @@ docs/              the pictures in this file, and the tour
 | Where the clouds float | `src/components/Sky.astro` |
 | How a cloud or the sun reacts | `src/lib/sky.ts` |
 | What the auto rickshaw, the dial and the two discs do | `src/lib/figures.ts` |
+| A spring that stretches | `src/lib/coil.ts` |
 | How the clouds, the device, the buttons or the sun look | `scripts/oven/bake.py`, then run it (it says how at the top) |
 | Where things sit on the device | `src/data/toys.json`, then bake the device again |
 | What the device does | `src/lib/device.ts` |
@@ -148,7 +153,7 @@ docs/              the pictures in this file, and the tour
 
 In the repository: **Settings, Pages, Source: GitHub Actions**. After that, every push to the main branch is checked and published. It works out its own address, so a project page (`name.github.io/repo/`) and a custom domain both work.
 
-The order is: check the types, build, open every page in a real browser and press everything, then publish. If anything fails, nothing is published and the old site stays up. At the end it opens the live address and makes sure it answers. It takes a few minutes, and you can watch it in the **Actions** tab.
+The order is: check the types, build, open every page in a real browser and press everything, then publish. If anything fails, nothing is published and the old site stays up. At the end it opens the live address and makes sure it answers. Watch it in the **Actions** tab.
 
 **To undo a change,** open the commit on GitHub, press **Revert**, and merge it. Or from your computer:
 
@@ -172,7 +177,7 @@ pnpm build
 NODE_PATH=$(npm root -g) node scripts/check-site.mjs
 ```
 
-They act like a visitor. They fail, in one plain sentence, if:
+They act like a visitor, and fail in one plain sentence if:
 
 - a page has an error, a missing file or a dead link
 - anything scrolls sideways, on a small phone, a tablet or a laptop
@@ -196,7 +201,7 @@ In another terminal, the icons, the share picture and the stills:
 NODE_PATH=$(npm root -g) node scripts/render-icons.mjs http://localhost:4400/
 ```
 
-Then the GIFs and the tour, which also need ffmpeg:
+Then the GIFs and the tour (needs ffmpeg):
 
 ```bash
 NODE_PATH=$(npm root -g) node scripts/render-tour.mjs http://localhost:4400/
@@ -208,7 +213,7 @@ Look at every one before you push it.
 
 **People** start with [CONTRIBUTING.md](CONTRIBUTING.md). You can fix a word in the browser without installing anything.
 
-**Agents** start with [AGENTS.md](AGENTS.md). It's under a page and has the commands, the rules, and the parts that bite. `CLAUDE.md` points at the same file, so there's one set of rules.
+**Agents** start with [AGENTS.md](AGENTS.md). Commands, rules, and the parts that bite. `CLAUDE.md` points at the same file.
 
 The rule both share: this is a real person's site. If Shreyas didn't say it, it doesn't go in.
 
@@ -216,7 +221,7 @@ The rule both share: this is a real person's site. If Shreyas didn't say it, it 
 
 - **The site is public, and so is this repository.** Don't put anything private in it, not even in a draft
 - **The cursors belong to somebody else.** See below before you reuse them
-- **The plastic is baked.** The device, clouds, keys and cases are pictures from a 3D model. Changing their shape means running the oven, which takes about an hour on a small computer. Changing words, links or colours of the page doesn't
+- **The plastic is baked.** The device, clouds, keys and cases are pictures from a 3D model. Changing their shape means running the oven, which takes a couple of hours on a small computer. Changing words, links or colours of the page doesn't
 - **The temperature is real.** The device asks [Open-Meteo](https://open-meteo.com) for the weather in Bengaluru. If it doesn't answer, the site is fine without it
 - **No trackers and no cookies.** The only thing it remembers is light or dark, in the visitor's own browser
 
