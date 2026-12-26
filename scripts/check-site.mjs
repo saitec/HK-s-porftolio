@@ -315,6 +315,13 @@ const jobs = [
       // And it does it by itself, to be found
       const fifth = () => page.$eval('[data-mech="4"]', (el) => Math.abs(parseFloat(el.style.getPropertyValue('--go'))));
       need(await comes(async () => (await fifth()) > 0.4), 'The keys never play by themselves');
+      // Taking hold of one while it plays: it's yours, and it stays down
+      await page.hover('[data-key="2"]');
+      await page.waitForFunction(() => parseFloat(document.querySelector('[data-mech="2"]').style.getPropertyValue('--go')) > 0.2, null, { polling: 'raf' });
+      await page.mouse.down();
+      await page.waitForTimeout(900);
+      need((await read('--go')) > 0.6, 'A key that was playing by itself lets go while it is held');
+      await page.mouse.up();
     }),
   // The toys do what they say
   () =>

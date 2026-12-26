@@ -6,15 +6,22 @@ import { LOOP } from './cursors/rigs';
 import { Drive } from './cursors/drive';
 import { calm } from './drag';
 
-/** Plays every LOOP seconds, `at` seconds in, while it's on screen and nobody is holding it */
-export function takesTurns(thing: Element, at: number, play: () => void) {
+/**
+ * Winds up and, 0.3 s later, lets go: every LOOP seconds, `at` seconds in, while it's on screen and
+ * nobody is holding it. If somebody takes hold in between, letting go is up to them.
+ */
+export function takesTurns(thing: Element, at: number, windUp: () => void, letGo: () => void) {
   if (calm()) return;
   let seen = false;
   new IntersectionObserver(([entry]) => (seen = entry.isIntersecting), { threshold: 0.4 }).observe(thing);
   const start = performance.now();
   let turn = 0;
   const next = () => {
-    if (seen && !document.hidden && !thing.matches(':active, .held')) play();
+    const held = () => thing.matches(':active, .held');
+    if (seen && !document.hidden && !held()) {
+      windUp();
+      setTimeout(() => held() || letGo(), 300);
+    }
     // From the clock, so they stay in step however long they've been at it
     const now = performance.now();
     do turn++;
@@ -45,13 +52,5 @@ export function mech(thing: HTMLElement) {
     go.to(0, at === 4 ? -9 : -13);
     if (TURNS[at]) spin.to((angle += TURNS[at]));
   };
-  return {
-    press,
-    release,
-    /** Pulls back, waits, lets go */
-    play() {
-      go.to(at === 4 ? 0.8 : 0.9);
-      setTimeout(release, 300);
-    },
-  };
+  return { press, release };
 }

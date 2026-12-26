@@ -115,10 +115,9 @@ function versus(pair: HTMLElement, still: boolean) {
     }, still);
     pucks.push({ puck, x, y });
     // Backs off to look, thinks better of it. Never while somebody has hold of either
-    takesTurns(pair, 3.2 + i * 0.5, () => {
-      x.to(i ? 9 : -9);
-      setTimeout(() => x.to(0, i ? -260 : 260), 280);
-      setTimeout(() => !i && jolt.to(0, 9), 340);
+    takesTurns(pair, 3.2 + i * 0.5, () => x.to(i ? 9 : -9), () => {
+      x.to(0, i ? -260 : 260);
+      if (!i) jolt.to(0, 9);
     });
   }
   new ResizeObserver(stretch).observe(pair);
@@ -227,10 +226,8 @@ function ruler(input: HTMLInputElement, still: boolean) {
     if (Math.round(to * 6) !== notch) beep((notch = Math.round(to * 6)) * 2);
   });
   new ResizeObserver(() => at.to(at.spring.target)).observe(body);
-  takesTurns(body, 5.4, () => {
-    if (document.activeElement === input) return;
-    at.to(at.spring.target, -1.1);
-  });
+  const nudge = (push: number) => document.activeElement !== input && at.to(at.spring.target, push);
+  takesTurns(body, 5.4, () => nudge(-1.1), () => nudge(0.6));
 }
 
 /** The switch between his two jobs: it squashes when it hits the end */
