@@ -115,7 +115,7 @@ const FILMS = [
     await page.mouse.move(640, 690);
     await roll(12);
   }),
-  () => film('keys', { width: 1280, height: 700, scale: 1.5, clip: { x: 96, y: 526, width: 1090, height: 130 }, wide: 960 }, async (page, roll, settle) => {
+  () => film('keys', { width: 1280, height: 700, scale: 1.5, clip: { x: 96, y: 536, width: 1090, height: 132 }, wide: 960 }, async (page, roll, settle) => {
     await top(page, '.stage');
     await page.evaluate(() => addEventListener('click', (event) => event.preventDefault(), true));
     const row = await page.locator('[data-key="0"]').boundingBox();
@@ -197,7 +197,7 @@ const FILMS = [
     await page.mouse.up();
     await roll(26);
   }),
-  () => film('switch', { width: 1440, height: 700, scale: 1.5, clip: { x: 940, y: 200, width: 500, height: 210 }, wide: 640 }, async (page, roll, settle) => {
+  () => film('switch', { width: 1440, height: 700, scale: 1.5, clip: { x: 490, y: 200, width: 460, height: 210 }, wide: 640 }, async (page, roll, settle) => {
     await page.$eval('[data-flip]', (el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - 230, behavior: 'instant' }));
     await settle(10);
     const box = await page.locator('[data-flip]').boundingBox();
