@@ -211,10 +211,14 @@ const jobs = [
       await page.focus('[data-knob="hour"]');
       for (let i = 0; i < 24; i++) await page.keyboard.press('ArrowDown');
       for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
-      await page.waitForTimeout(900);
+      // It glides to its new hour. Aim when it's there
+      const disc = () => page.$eval('[data-disc]', (el) => { const { x, y } = el.getBoundingClientRect(); return `${x.toFixed(1)} ${y.toFixed(1)}`; });
+      let steady = 0;
+      let last = '';
+      need(await comes(async () => { const now = await disc(); steady = now === last ? steady + 1 : 0; last = now; return steady > 5; }), 'The sun never gets to its hour');
       const sun = await page.evaluate(() => {
         const { x, y, width } = document.querySelector('[data-disc]').getBoundingClientRect();
-        for (let dx = 0.2; dx < 0.9; dx += 0.1) if (document.elementFromPoint(x + width * dx, y + 30)?.closest('[data-disc]')) return { x: x + width * dx, y: y + 30 };
+        for (const dx of [0.5, 0.4, 0.6, 0.3, 0.7]) if (document.elementFromPoint(x + width * dx, y + 30)?.closest('[data-disc]')) return { x: x + width * dx, y: y + 30 };
       });
       need(sun, 'The sun cannot be reached at noon');
       if (!sun) return;
