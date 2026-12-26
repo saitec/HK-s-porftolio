@@ -32,12 +32,23 @@ function rickshaw(road: HTMLElement, still: boolean) {
     // The front begins where the side ends, and takes the side's own nose away as it comes, in px of 290
     const end = 145 - 69 * Math.min(1, near / 0.2);
     put('--cut', near < 0.02 ? '-60%' : `${(((145 - end) / 290) * 100).toFixed(2)}%`);
-    // Its shadow is as wide as what you see of it, and always falls to the right: the light doesn't turn round
+    // Its shadow is as wide as what you see of it, and always falls to the right: the light doesn't turn round.
+    // Four pictures of it fade into each other: facing left, facing right, the front, and halfway round
     const way = x < 0 ? -1 : 1;
     const [nose, tail] = [-60 * near - Math.abs(x) * end, 58 * near + Math.abs(x) * 130];
-    const wide = (tail - nose) / 275;
-    put('--wide', (wide * way).toFixed(3));
-    put('--slide', `${((((tail + nose) / 2 + 7.5 * wide) * way + (x < 0 ? 26 * wide : 0)) / 2.9).toFixed(2)}%`);
+    const [wide, mid] = [tail - nose, ((tail + nose) / 2) * way];
+    const front = Math.max(0, Math.min(1, (near - 0.94) / 0.05));
+    const halfway = Math.max(0, Math.min(1, (near - 0.08) / 0.3));
+    put('--wide', (wide / 275).toFixed(3));
+    put('--slide', `${((mid + way * 7.5 * (wide / 275)) / 2.9).toFixed(2)}%`);
+    // How far it falls to the side, 26, isn't to be stretched
+    const more = (wide + 26) / 144;
+    put('--wide-front', more.toFixed(3));
+    put('--slide-front', `${((mid + wide / 2 + 26 - 84 * more) / 1.24).toFixed(2)}%`);
+    put('--left', (x < 0 ? 0 : 1 - halfway).toFixed(3));
+    put('--right', (x < 0 ? 1 - halfway : 0).toFixed(3));
+    put('--ahead', front.toFixed(3));
+    put('--halfway', (halfway - front).toFixed(3));
     put('--off', `${((-x * end + (x < 0 ? -2 : 2) * near) / 1.24).toFixed(2)}%`);
   }, still);
   const hop = new Drive(0, 520, 9, (y) => put('--hop', y.toFixed(2)), still);

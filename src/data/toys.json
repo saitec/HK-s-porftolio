@@ -2,16 +2,7 @@
  "about": "Where everything on the device sits, in css px from its top left. scripts/oven/bake.py models it from this and Device.astro lays out the real buttons with it, so they always agree",
  "margin": 44,
  "shade": 60,
- "colours": [
-  "clear",
-  "orange",
-  "lime",
-  "aqua",
-  "pink",
-  "purple",
-  "yellow",
-  "red"
- ],
+ "colours": ["clear", "orange", "lime", "aqua", "pink", "purple", "yellow", "red"],
  "wide": {
   "size": [1120, 418],
   "rim": 0.86,
@@ -118,6 +109,9 @@
    [34, 217, 316, 217],
    [40, 568, 250, 568]
   ],
+  "clips": [
+   [258, 379]
+  ],
   "motors": [
    [296, 520, 40, 9]
   ],
@@ -125,21 +119,21 @@
    [
     "red",
     [
-     [322, 196],
-     [333, 240],
-     [334, 380],
-     [330, 480],
-     [318, 512]
+     [262, 366],
+     [262, 420],
+     [261, 470],
+     [268, 512],
+     [290, 520]
     ]
    ],
    [
     "orange",
     [
-     [322, 186],
-     [338, 236],
-     [338, 390],
-     [336, 486],
-     [320, 518]
+     [254, 366],
+     [254, 420],
+     [253, 474],
+     [260, 519],
+     [288, 522]
     ]
    ]
   ]

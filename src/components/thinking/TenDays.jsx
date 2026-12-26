@@ -104,6 +104,11 @@ export default function TenDays() {
   return (
     <div className="toy ten">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Work done over ten days. One line climbs evenly, the other in jumps. Both finish on day ten.">
+        <pattern id="ten-holes" x={X(0) - 13.5} y={Y(1) - 11.5} width="27" height="23" patternUnits="userSpaceOnUse">
+          <circle cx="13.9" cy="12.1" r="3" className="ten__hole" />
+          <circle cx="13.5" cy="11.5" r="2.8" className="ten__hole" />
+        </pattern>
+        <rect x={X(0) + 13.5} y={Y(1) - 11.5} width="540" height="230" fill="url(#ten-holes)" />
         <path d={`M34 18V${H - 34}H${W - 14}`} className="ten__axis" />
         {STEADY.slice(1).map((_, i) => (
           <text key={i} x={X(i + 1)} y={H - 10} className="ten__day">

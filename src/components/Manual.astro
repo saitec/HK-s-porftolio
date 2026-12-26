@@ -22,6 +22,9 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
       <div class="figure road" data-road>
         <button type="button" class="auto" data-auto aria-label="Drive the auto rickshaw">
           <span class="auto__shade"><Sprite name="auto-shade" w={290} h={186} lazy /></span>
+          <span class="auto__shade is-right"><Sprite name="auto-shade-right" w={290} h={186} lazy /></span>
+          <span class="auto__shade is-front"><Sprite name="front-shade" w={124} h={186} lazy /></span>
+          <span class="auto__shade is-front is-halfway"><Sprite name="turn-shade" w={124} h={186} lazy /></span>
           <span class="auto__side">
           <span class="auto__glow"></span>
           <span class="auto__body" data-auto-body><Sprite name="auto" w={290} h={186} lazy />
@@ -90,9 +93,9 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     <!-- Push them together. They won't have it -->
     <div class="figure versus" data-versus role="img" aria-label="User is not equal to buyer">
       {[0, 1].map(() => <canvas class="versus__spring" data-spring></canvas>)}
-      <span class="puck" data-puck><Sprite name="puck-clear" w={112} h={112} lazy /><i class="puck__ball"><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i><b>user</b></span>
+      <span class="puck" data-puck><Sprite name="puck-clear" w={112} h={112} lazy />{[-1, 0, 1].map((k) => <i class="puck__ball" style={`--k: ${k}`}><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i>)}<b>user</b></span>
       <span class="versus__sign" data-sign>{[0, 1].map(() => <b><Sprite name="m-collar" w={12} h={20} margin={6} lazy /></b>)}<Sprite name="equals" w={72} h={42} margin={30} lazy /><i><Sprite name="slash" w={14} h={84} margin={30} lazy /></i></span>
-      <span class="puck puck--aqua" data-puck><Sprite name="puck-aqua" w={112} h={112} lazy /><i class="puck__ball"><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i><b>buyer</b></span>
+      <span class="puck puck--aqua" data-puck><Sprite name="puck-aqua" w={112} h={112} lazy />{[-1, 0, 1].map((k) => <i class="puck__ball" style={`--k: ${k}`}><i><Sprite name="ball" w={14} h={14} margin={6} lazy /></i></i>)}<b>buyer</b></span>
     </div>
     <Fragment slot="side">
       <h3>Enterprise</h3>
@@ -249,6 +252,22 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     position: absolute;
     inset: 0;
     transform: translateX(var(--slide, 0%)) scaleX(var(--wide, 1));
+    opacity: var(--left, 1);
+  }
+
+  .auto__shade.is-right {
+    opacity: var(--right, 0);
+  }
+
+  .auto__shade.is-front {
+    inset: 0 28.6%;
+    transform: translateX(var(--slide-front, 0%)) scaleX(var(--wide-front, 1));
+    opacity: var(--ahead, 0);
+  }
+
+  .auto__shade.is-halfway {
+    opacity: var(--halfway, 0);
+    filter: blur(5px);
   }
 
   .auto__front {
@@ -369,11 +388,12 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     position: relative;
   }
 
-  /* A steel ball in the groove. It's heavy: it stays behind when the puck is pulled away */
+  /* Steel balls in the groove. They're heavy: they stay behind when the puck is pulled away, and spread out as they run */
   .puck__ball {
     position: absolute;
     inset: 0;
-    rotate: var(--ball, 0deg);
+    --own: calc(var(--ball, 0deg) + var(--k) * (23.5deg + max(var(--ball, 0deg), -1 * var(--ball, 0deg)) * 0.14));
+    rotate: var(--own);
   }
 
   .puck__ball > i {
@@ -384,7 +404,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     aspect-ratio: 1;
     translate: -50% -50%;
     /* So the light on it never turns */
-    rotate: calc(var(--ball, 0deg) * -1);
+    rotate: calc(var(--own) * -1);
     filter: drop-shadow(1.5px 2.5px 1.5px rgb(10 10 40 / 0.45));
   }
 
@@ -703,6 +723,7 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
   }
 
   .flip {
+    isolation: isolate;
     container-type: inline-size;
     /* Where the key starts and how wide it is, in the room's own measure */
     --key: calc(6px + round(var(--flip, 1) * (50cqw - 6px), 1px));
@@ -763,6 +784,20 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     border-radius: 14px;
   }
 
+  /* A step moulded into the tray's floor */
+  .flip::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 13px;
+    border-radius: 9px;
+    box-shadow:
+      inset 1px 2px 2px rgb(0 0 0 / 0.9),
+      inset 0 0 0 1px rgb(255 255 255 / 0.045),
+      1px 1px 0 rgb(255 255 255 / 0.13);
+    pointer-events: none;
+  }
+
   .flip i {
     position: absolute;
     /* It slides, and squashes against the wall, in whole pixels, or the picture's pieces show their joins */
@@ -772,6 +807,25 @@ const away = { target: '_blank', rel: 'noopener noreferrer' };
     border: 0 solid transparent;
     border-image: url('/toys/pill-orange.webp') 136 112 112 136 fill / 68px 56px 56px 68px / 34px stretch;
     z-index: 0;
+  }
+
+  /* Two ribs moulded into it, between its screws */
+  .flip i::before,
+  .flip i::after {
+    content: '';
+    position: absolute;
+    left: 38px;
+    right: 38px;
+    top: 17px;
+    height: 5px;
+    border-radius: 3px;
+    background: linear-gradient(rgb(255 236 190 / 0.75), rgb(255 190 90 / 0.25) 45%, rgb(140 50 0 / 0.35));
+    box-shadow: 1px 2px 2px rgb(110 40 0 / 0.35);
+  }
+
+  .flip i::after {
+    top: auto;
+    bottom: 17px;
   }
 
   .flip i b {

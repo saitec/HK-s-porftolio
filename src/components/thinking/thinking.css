@@ -386,13 +386,28 @@
 .two__bars dd::before {
   content: '';
   position: absolute;
-  left: 8px;
+  left: -18px;
   right: 8px;
   top: 50%;
   height: 8px;
+  /* Its near end is inside the wall */
+  clip-path: inset(-20px -20px -20px 21px);
   translate: 0 -50%;
   border: 0 solid transparent;
   border-image: url('/toys/road.webp') 47 64 fill / 23.5px 32px / 20px stretch;
+}
+
+/* The same rod, in the bar's own colour. It melts into the bar's far wall */
+.two__bars dd i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 7px;
+  top: 50%;
+  height: 6px;
+  mask: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+  translate: 0 -50%;
+  background: linear-gradient(#fff0, rgb(255 255 255 / 0.6) 32%, rgb(255 255 255 / 0.16) 62%, #fff0);
 }
 
 /* What sticks out of the slot is cut off */
@@ -429,6 +444,15 @@
 
 .ten__axis {
   stroke: #4b4b48;
+}
+
+/* A board with holes, for the screws */
+.ten__hole {
+  fill: #000;
+}
+
+.ten__hole:first-child {
+  fill: rgb(255 255 255 / 0.2);
 }
 
 .ten__day {

@@ -112,6 +112,8 @@ def device(L):
         for x, y, w, r_ in L.get('motors', []):
             rod(X(x - w / 2), Y(y), X(x + w / 2), Y(y), 5 + r_, r_, steel())
             for s in (-1, 1): rod(X(x + s * w * .5), Y(y), X(x + s * w * .36), Y(y), 5 + r_, r_ * 1.12, white())
+        # a clip where the wires come out of something
+        for x, y in L.get('clips', []): loft('clip', rrect(24, 9, 3), [(0, 0), (0, 12), (1.6, 14)], white(), (X(x), Y(y)), 5)
         for col, pts in L['wires']:
             P = np.array([[X(a), Y(b)] for a, b in pts], float); n = []
             for i in range(len(P) - 1):     # a smooth line through the points
@@ -150,7 +152,7 @@ def fan():
     gear(0, 0, 33, 16, white(), 6, 7)
     p = plastic('aqua', .42)
     for i in range(4):
-        a = math.pi / 2 * i; blade = [(6, -3), (15, -11), (23, -8.4), (24.6, 0), (21, 5.4), (14, 5), (6, 3)]
+        a = math.pi / 2 * i; blade = [(6, -3), (15, -11), (21.4, -7.6), (22.6, 0), (19.6, 5), (14, 5), (6, 3)]
         q = Polygon(blade).buffer(3).buffer(-1.5); c = np.array(q.exterior.coords)[:-1]; c = c if q.exterior.is_ccw else c[::-1]
         o = loft('blade', c @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]), [(0, 0), (0, 4)] + arc(0, 4, 1.6, 7.5, 'v', 8), p, (0, 0), 23)
         # Pitched like a propeller's, so each one catches the light its own way
@@ -224,6 +226,9 @@ GEARS = ((150, 92, 34, 20, 4), (203, 78, 22, 13, 0))
 def vane(at):
     for x, y, r, _, _ in GEARS: loft('post', disc(6), [(0, 0), (0, 10)], steel(), at(x, y), 4)
     for x, y in ((58, 72), (246, 67)): screw(*at(x, y), 7, 5)
+    # The rim would show them again, bent into dark spots
+    for o in bpy.context.scene.objects:
+        if o.type in ('MESH', 'CURVE') and o.name.split('.')[0] in ('post', 'screw', 'cross', 'cup'): o.visible_transmission = o.visible_shadow = False
 def small(at):
     X, Y = at(92, 92); screw(X, Y, 6, 5)
 C = D['clouds']
@@ -308,7 +313,7 @@ def front():
     upper = at([(14, 116), (24.4, 52), (99.6, 52), (110, 116)]).buffer(4, 16); glass_ = at([(26, 108), (34, 60), (90, 60), (98, 108)]).buffer(-5).buffer(5, 12)
     cutout(upper.union(lower).buffer(-2), 4, plastic('clear', .5), (0, 0), 1, 1)
     puff(lower, tray(.38, 10, 30), plastic('lime', .4), (0, 0), 4, .25); puff(upper.difference(lower.buffer(1)).difference(glass_), tray(.24, 10, 26), plastic('yellow', .36), (0, 0), 4, .25)
-    loft('roof', rrect(118, 12.8, 6), [(0, 0), (0, 3)] + arc(0, 3, 5.4, 12, 'v', 14), plastic('yellow', .34, .13, False), P(62, 45.8), 35)
+    loft('roof', rrect(118, 12.8, 6), [(0, 0), (0, 3)] + arc(0, 3, 5.4, 12, 'v', 14), plastic('yellow', .15, .13, False), P(62, 45.8), 35)
     rod(*P(32, 118), *P(92, 118), 26, 2.4, steel())
     for s in (-1, 1): rod(*P(62 + s * 24, 118), *P(62 + s * 34, 118), 26, 3.8, black()); screw(*P(62 + s * 44, 166), 5.6, 27)
     loft('lamp', disc(15), [(0, 0), (0, 8)] + arc(0, 8, 2.4, 11, 'v', 3), steel(), P(62, 142), 30); loft('bulb', disc(11.5), [(0, 0), (0, 3)] + arc(0, 3, 8, 9, 'v'), solid('orange'), P(62, 142), 40)
@@ -316,13 +321,25 @@ def front():
     for x, y, h in ((62, 190, 44), (14, 194, 34), (110, 194, 34)): loft('tyre', rrect(14, h, 6), [(0, 0), (0, 5)] + arc(0, 5, 5, 11, 'v'), tyre, P(x, y), 12 if x == 62 else 0)
     for o in bpy.context.scene.objects:
         if o.name.startswith(('screw', 'cup')): o.visible_shadow = False
-def shade(build):
-    """Only the shadow of a thing"""
+def shade(build, turned=False, but=''):
+    """Only the shadow of a thing, or of the thing facing the other way: the light stays where it is"""
+    from mathutils import Matrix
     build()
+    bpy.context.view_layer.update()  # or everything still says it's in the middle
+    if but: bpy.data.objects[but].hide_render = True
     for o in list(bpy.context.scene.objects):
-        if o.type in ('MESH', 'CURVE') and o.name != 'paper' and not o.hide_render: ghost(o)
+        if o.type in ('MESH', 'CURVE') and o.name != 'paper' and not o.hide_render:
+            ghost(o)
+            if turned: o.matrix_world = Matrix.Scale(-1, 4, (1, 0, 0)) @ o.matrix_world
+def turning():
+    """Halfway round: no wheels and no windows, which would fall in the wrong places"""
+    at = lambda q: Polygon([(x - 62, 122 - y) for x, y in q])
+    puff(at([(8, 186), (6, 112), (118, 112), (116, 186)]).buffer(-4).buffer(4, 16), tray(.38, 10, 30), plastic('lime', .4), (0, 0), 8, .25)
+    puff(at([(14, 111), (24, 52), (100, 52), (110, 111)]).buffer(-4).buffer(4, 16), tray(.24, 10, 26), plastic('yellow', .36), (0, 0), 8, .25)
+bake('turn-shade', 124, 186, lambda: shade(turning), above=12)
 bake('auto', 290, 186, auto, shadow=False); bake('front', 124, 186, front, shadow=False)
 bake('auto-shade', 290, 186, lambda: shade(auto), above=8)
+bake('auto-shade-right', 290, 186, lambda: shade(auto, True), above=8); bake('front-shade', 124, 186, lambda: shade(front, but='roof'), above=12)
 def wheel():
     loft('tyre', disc(24, 120), [(1, 0), (0, 2), (0, 12)] + arc(0, 12, 4, 17, 'v') + arc(4, 17, 9, 12, 'h'), mat('rubber', Base_Color=(.018, .018, .02), Roughness=.5))
     q = Point(0, 0).buffer(15.4, 48)
